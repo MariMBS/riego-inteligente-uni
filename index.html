@@ -354,7 +354,7 @@
     </nav>
     <div class="acceso">
       <span class="operador-pill" id="quien" hidden></span>
-      <button class="btn borde" id="btnAcceso" type="button"><svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador<span class="largo">es</span></button>
+      <button class="btn borde" id="btnAcceso" type="button"><svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador</button>
     </div>
   </div>
 </header>
@@ -629,7 +629,7 @@ function mostrarPerfil(){
   const op = !!sesion;
   $("control").hidden = !op; $("menuControl").hidden = !op;
   $("quien").hidden = !op; $("quien").textContent = op ? "Operador: " + sesion.u : "";
-  $("btnAcceso").innerHTML = op ? "Salir" : '<svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador<span class="largo">es</span>';
+  $("btnAcceso").innerHTML = op ? "Salir" : '<svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador';
 }
 
 function registrar(texto){
