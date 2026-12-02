@@ -542,7 +542,7 @@ const T_ESTADO = "riego_uni/estado", T_CMD = "riego_uni/cmd", T_ONLINE = "riego_
 const GUARDADO = "riegoUniOperador";
 
 const $ = id => document.getElementById(id);
-let cliente = null, sesion = null, est = null, estRecibido = 0, espOnline = null, hist = null;
+let cliente = null, sesion = null, est = null, estRecibido = 0, espOnline = null, hist = null, estGuardado = false;
 const vivo = [], editado = new Set(), actividad = [];
 let consejo = null;   // recomendación calculada con el pronóstico
 
@@ -567,11 +567,17 @@ function conectar(usuario, clave){
       if (!listo) { listo = true; resolve(true); }
       pintarConexion();
     });
-    c.on("message", (topic, payload) => {
+    c.on("message", (topic, payload, packet) => {
       const txt = payload.toString();
-      if (topic === T_ONLINE) { espOnline = (txt === "1"); pintarConexion(); return; }
+      if (topic === T_ONLINE) { espOnline = (txt === "1"); pintarConexion(); pintarRespuesta(); return; }
       let d; try { d = JSON.parse(txt); } catch(e) { return; }
-      if (topic === T_ESTADO) { est = d; estRecibido = Date.now(); agregarVivo(d); pintar(d); }
+      if (topic === T_ESTADO) {
+        // Un mensaje "retenido" es la última lectura guardada en la nube: puede ser vieja.
+        estGuardado = !!(packet && packet.retain);
+        est = d; estRecibido = estGuardado ? 0 : Date.now();
+        if (!estGuardado) agregarVivo(d);
+        pintar(d);
+      }
       if (topic === T_HIST) { hist = d; dibujar(); }
     });
     c.on("error", err => {
@@ -651,7 +657,8 @@ function pintarConexion(){
   else if (reciente) pill("pSistema", "Sistema en línea", "ok");
   else if (estRecibido) pill("pSistema", "Sin lecturas recientes", "mal");
   else pill("pSistema", "Esperando al ESP32", "espera");
-  if (estRecibido) {
+  if (estGuardado && est) pill("pHora", "Mostrando la última lectura guardada", "");
+  else if (estRecibido) {
     const s = Math.round((Date.now() - estRecibido) / 1000);
     pill("pHora", "Última lectura " + (s < 5 ? "ahora mismo" : "hace " + (s < 60 ? s + " s" : Math.round(s / 60) + " min")), "");
   }
@@ -669,6 +676,7 @@ function pintarRespuesta(){
   const e = est;
   let t, x;
   if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
+  else if (espOnline === false || (estGuardado && espOnline !== true)) { t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Abajo ves la última lectura que guardó y el pronóstico de hoy."; }
   else if (e.modo === "paro") { t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
   else if (e.ldr) { t = "Riego detenido por seguridad"; x = "El sensor de la tubería detectó una posible fuga o rotura. Revisa la línea antes de volver a regar."; }
   else if (!e.agua) { t = "El tanque está vacío"; x = "La bomba no puede encender hasta que el tanque tenga agua" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta la superficie)." : "."); }
