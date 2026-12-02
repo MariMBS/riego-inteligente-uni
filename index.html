@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riego Inteligente UNI</title>
+<meta name="description" content="Sistema de riego inteligente de la UNI: humedad del suelo en vivo, pronóstico del tiempo y recomendación de riego para la parcela.">
+<meta name="theme-color" content="#063581">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230e7cc2' d='M12 2c4 5 7 9 7 12.5a7 7 0 0 1-14 0C5 11 8 7 12 2z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --uni: #063581;
+    --uni-osc: #042458;
+    --uni-claro: #e6edf8;
+    --agua: #0e7cc2;
+    --agua-clara: #e2f1fa;
+    --hoja: #2f8a3e;
+    --hoja-clara: #e4f3e6;
+    --tierra: #7a4e2a;
+    --tierra-clara: #f1e6da;
+    --sol: #d9861c;
+    --sol-clara: #fcefdc;
+    --rojo: #b42318;
+    --rojo-claro: #fdeceb;
+    --fondo: #f1f5f8;
+    --blanco: #ffffff;
+    --linea: #d3dde6;
+    --tinta: #13233a;
+    --tinta-2: #44546a;
+    --tenue: #66768a;
+    --r: 14px;
+    --r-chico: 8px;
+    --letra: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --cifra: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--fondo); color: var(--tinta); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 400 1.0625rem/1.55 var(--letra); }
+  h1, h2, h3 { margin: 0; line-height: 1.15; text-wrap: balance; }
+  p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 3px solid #5bb8ec; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ico { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wrap { width: min(100% - 2.5rem, 80rem); margin-inline: auto; }
+  .num { font-family: var(--cifra); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Barra superior: identidad UNI ---------- */
+  .barra { position: sticky; top: 0; z-index: 10; background: var(--blanco); border-bottom: 1px solid var(--linea); }
+  .barra .wrap { display: flex; align-items: center; gap: 1.25rem; min-height: 6rem; padding-block: 0.5rem; }
+  .marca { display: flex; align-items: center; gap: 1rem; color: inherit; text-decoration: none; }
+  .marca svg { display: block; width: 8.25rem; height: auto; border-radius: 6px; }
+  .marca-texto b { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.1; color: var(--uni); }
+  .marca-texto small { display: block; color: var(--tinta-2); font-size: .92rem; }
+  .menu { display: flex; gap: 0.25rem; margin-left: auto; }
+  .menu a { white-space: nowrap; padding: 0.5rem 0.75rem; border-radius: var(--r-chico); color: var(--tinta-2); font-weight: 600; text-decoration: none; }
+  .menu a:hover { background: var(--uni-claro); color: var(--uni); }
+  .acceso { display: flex; align-items: center; gap: 0.5rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.625rem 1.125rem; border: 1px solid transparent; border-radius: var(--r-chico); background: var(--uni); color: #fff; font-weight: 600; font-size: 1rem; }
+  .btn:not(:disabled):hover { background: var(--uni-osc); }
+  .btn.borde { border-color: #b7c4d2; background: var(--blanco); color: var(--tinta); }
+  .btn.borde:not(:disabled):hover { background: var(--fondo); }
+  .btn.agua { background: var(--agua); }
+  .btn.agua:not(:disabled):hover { background: #0b679f; }
+  .operador-pill { padding: 0.375rem 0.75rem; border-radius: 999px; background: var(--sol-clara); color: #74440a; font-size: .9rem; font-weight: 600; }
+
+  /* ---------- Portada: la respuesta del día ---------- */
+  .portada { background: var(--uni); color: #fff; }
+  .portada .wrap { display: grid; gap: 2rem; padding-block: clamp(2rem, 5vw, 3.75rem); }
+  .lugar { color: #b9cbe8; font-size: 1.05rem; font-weight: 500; }
+  #respuesta { margin-top: 0.5rem; font-family: var(--cifra); font-size: clamp(2.9rem, 7vw, 5.4rem); font-weight: 700; line-height: .98; letter-spacing: -.01em; }
+  #respuestaTexto { max-width: 46ch; margin-top: 1rem; color: #dbe5f5; font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
+  .estado-linea { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+  .pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4375rem 0.75rem; border-radius: 999px; background: #ffffff17; color: #e9f0fa; font-size: .95rem; }
+  .pill i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: #9fb3cf; }
+  .pill.ok i { background: #5fdc8e; }
+  .pill.mal i { background: #ff8a7a; }
+  .pill.espera i { background: #f3c35f; }
+
+  .sonda { display: flex; align-items: flex-end; gap: 1.5rem; }
+  .columna { position: relative; width: 6.5rem; height: 17rem; flex: none; overflow: hidden; border: 3px solid #ffffff40; border-radius: 1.25rem 1.25rem 2rem 2rem;
+    background: radial-gradient(circle at 30% 40%, #ffffff14 0 2px, transparent 3px) 0 0 / 22px 26px, radial-gradient(circle at 70% 70%, #0000001f 0 2px, transparent 3px) 0 0 / 30px 34px, linear-gradient(180deg, #8d6440 0%, #6b4424 100%); }
+  .columna .pasto { position: absolute; inset: 0 0 auto; height: 1.25rem; background: #3f9a4b; }
+  .columna .agua { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, #4fb4ec 0%, #0e7cc2 100%); opacity: .88; transition: height .9s ease; }
+  .columna .limite { position: absolute; left: -3px; right: -3px; height: 0; border-top: 3px dashed #ffd27a; transition: bottom .9s ease; }
+  .sonda-dato .valor { font-family: var(--cifra); font-size: clamp(5rem, 11vw, 7.5rem); font-weight: 700; line-height: .85; }
+  .sonda-dato .valor small { font-size: .4em; font-weight: 600; color: #b9cbe8; }
+  .sonda-dato p { margin-top: 0.625rem; color: #dbe5f5; font-size: 1.05rem; }
+  .sonda-dato .lim { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: #ffd27a; font-size: .98rem; font-weight: 600; }
+  .sonda-dato .lim::before { content: ""; width: 1.5rem; border-top: 3px dashed #ffd27a; }
+
+  /* ---------- Secciones ---------- */
+  main { display: grid; gap: 2.5rem; padding-block: 2.25rem 3rem; }
+  .seccion h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 0.625rem; font-size: clamp(1.6rem, 2.6vw, 2rem); font-weight: 700; }
+  .seccion h2 .ico { width: 1.6rem; height: 1.6rem; color: var(--uni); }
+  .seccion > .bajada { margin: 0.375rem 0 1.25rem; color: var(--tinta-2); }
+  .panel { padding: clamp(1.125rem, 2.4vw, 1.75rem); border: 1px solid var(--linea); border-radius: var(--r); background: var(--blanco); }
+
+  /* Sensores en vivo */
+  .sensores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem; }
+  .sensor { display: grid; align-content: start; gap: 0.375rem; padding: 1.125rem 1.25rem; border: 1px solid var(--linea); border-radius: var(--r); background: var(--blanco); }
+  .sensor .k { display: flex; align-items: center; gap: 0.5rem; color: var(--tinta-2); font-weight: 600; }
+  .sensor .k .ico { color: var(--c, var(--agua)); width: 1.4rem; height: 1.4rem; }
+  .sensor .v { font-family: var(--cifra); font-size: 3.25rem; font-weight: 700; line-height: 1; }
+  .sensor .v small { font-size: .45em; color: var(--tinta-2); font-weight: 600; }
+  .sensor .n { color: var(--tinta-2); font-size: .95rem; }
+  .sensor .tag { justify-self: start; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: .88rem; font-weight: 600; background: var(--fondo); color: var(--tinta-2); }
+  .tag.bien { background: var(--hoja-clara); color: #1f6130; }
+  .tag.aviso { background: var(--sol-clara); color: #74440a; }
+  .tag.mal { background: var(--rojo-claro); color: #8a1c13; }
+  .tag.activo { background: var(--agua-clara); color: #0b5a8c; }
+  .tanque-mini { position: relative; width: 2.75rem; height: 3.25rem; border: 2px solid #8aa0b6; border-radius: 6px; overflow: hidden; }
+  .tanque-mini i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--agua); transition: height .8s; }
+  .fila-v { display: flex; align-items: center; gap: 1rem; }
+  .salida { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-top: 1px solid var(--linea); font-size: .98rem; }
+  .salida:first-of-type { border-top: 0; }
+  .salida b { font-weight: 600; }
+
+  /* ---------- Clima ---------- */
+  .cl-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0.375rem 0 1.25rem; }
+  .cl-cab .bajada { color: var(--tinta-2); margin-right: auto; }
+  .cl-lugar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .cl-lugar select { min-height: 3rem; padding: 0.375rem 0.75rem; border: 1px solid #b7c4d2; border-radius: var(--r-chico); background: #fff; }
+  .clima-grid { display: grid; gap: 1rem; }
+  .cl-ahora { display: grid; align-content: start; gap: 1.25rem; padding: 1.5rem; border-radius: var(--r); background: var(--agua-clara); }
+  .cl-ahora-top { display: flex; align-items: center; gap: 1.125rem; }
+  .cl-ahora-top .ico { width: 4.5rem; height: 4.5rem; stroke-width: 1.3; color: var(--agua); }
+  .ico.sol { color: var(--sol) !important; }
+  .cl-temp { font-family: var(--cifra); font-size: 4.5rem; font-weight: 700; line-height: .9; }
+  .cl-temp small { font-size: .4em; color: var(--tinta-2); }
+  .cl-desc { color: var(--tinta-2); }
+  .cl-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin: 0; }
+  .cl-datos div { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--r-chico); background: #ffffffc7; }
+  .cl-datos .ico { width: 1.4rem; height: 1.4rem; color: var(--agua); }
+  .cl-datos dt { color: var(--tenue); font-size: .85rem; line-height: 1.2; }
+  .cl-datos dd { margin: 0; font-weight: 600; font-size: 1.05rem; }
+  .cl-compara { display: grid; gap: 0.375rem; padding-top: 1rem; border-top: 1px solid #b9d9ec; }
+  .cl-compara h3 { font-size: 1rem; }
+  .cl-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: baseline; }
+  .cl-fila span { color: var(--tinta-2); }
+  .cl-fila em { grid-column: 1 / -1; color: var(--tenue); font-size: .88rem; font-style: normal; }
+
+  .cl-claves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-content: start; }
+  .clave { display: grid; gap: 0.125rem; padding: 1.125rem 1.25rem; border: 1px solid var(--linea); border-radius: var(--r); background: var(--blanco); }
+  .clave .k { color: var(--tinta-2); font-size: .95rem; font-weight: 600; }
+  .clave .v { font-family: var(--cifra); font-size: 2.4rem; font-weight: 700; line-height: 1.05; }
+  .clave .n { color: var(--tinta-2); font-size: .92rem; }
+  .clave.destaca { border-color: var(--hoja); background: var(--hoja-clara); }
+  .alertas { grid-column: 1 / -1; display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .alertas li { display: flex; gap: 0.625rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: var(--r-chico); background: var(--sol-clara); color: #4d2f08; }
+  .alertas li.fuerte { background: var(--rojo-claro); color: #6e1610; }
+  .alertas .ico { margin-top: 0.125rem; }
+
+  .cl-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 1.75rem 0 0.75rem; font-size: 1.2rem; }
+  .cl-sub small { color: var(--tenue); font-size: .92rem; font-weight: 400; }
+  .horas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+  .hora { display: grid; justify-items: center; gap: 0.25rem; padding: 0.75rem 0.25rem; border: 1px solid var(--linea); border-radius: var(--r-chico); background: var(--blanco); }
+  .hora .h { color: var(--tenue); font-size: .9rem; }
+  .hora .ico { width: 2rem; height: 2rem; color: var(--agua); }
+  .hora b { font-family: var(--cifra); font-size: 1.5rem; }
+  .hora .p { color: var(--agua); font-size: .88rem; font-weight: 600; }
+  .hora .p.cero { color: #9aa8b6; font-weight: 400; }
+  .hora.mejor { border-color: var(--hoja); background: var(--hoja-clara); }
+  .hora.mejor .h { color: #1f6130; font-weight: 600; }
+  .dias { display: grid; gap: 0.5rem; }
+  .dia { display: grid; grid-template-columns: 4.5rem 2.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; border: 1px solid var(--linea); border-radius: var(--r-chico); background: var(--blanco); }
+  .dia .d { font-weight: 600; }
+  .dia .ico { width: 2rem; height: 2rem; color: var(--agua); }
+  .rango { position: relative; height: 0.5rem; border-radius: 1rem; background: var(--fondo); }
+  .rango i { position: absolute; top: 0; bottom: 0; border-radius: 1rem; background: linear-gradient(90deg, #4fb4ec, #f0a43a); }
+  .dia .t { font-family: var(--cifra); font-size: 1.25rem; font-weight: 600; white-space: nowrap; }
+  .dia .t span { color: var(--tenue); }
+  .dia .ll { grid-column: 3 / -1; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; color: var(--tinta-2); font-size: .92rem; }
+  .dia .ll b { color: var(--agua); }
+  .cl-pie { margin-top: 1rem; color: var(--tenue); font-size: .92rem; }
+  .vacio { padding: 1.5rem; border: 1px dashed var(--linea); border-radius: var(--r); color: var(--tenue); text-align: center; }
+
+  /* ---------- Control (operadores) ---------- */
+  .control-grid { display: grid; gap: 1rem; }
+  .modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .modos button { display: grid; justify-items: center; gap: 0.25rem; padding: 1rem 0.5rem; border: 2px solid var(--linea); border-radius: var(--r); background: var(--blanco); font-weight: 600; font-size: 1.05rem; }
+  .modos button .ico { width: 1.75rem; height: 1.75rem; color: var(--tenue); }
+  .modos button small { color: var(--tenue); font-weight: 400; font-size: .85rem; }
+  .modos button[aria-pressed="true"] { border-color: var(--uni); background: var(--uni-claro); color: var(--uni); }
+  .modos button[aria-pressed="true"] .ico { color: var(--uni); }
+  .modos button[data-modo="paro"][aria-pressed="true"] { border-color: var(--rojo); background: var(--rojo-claro); color: var(--rojo); }
+  .modos button[data-modo="paro"][aria-pressed="true"] .ico { color: var(--rojo); }
+  .bloque { display: grid; gap: 0.75rem; padding-top: 1.25rem; margin-top: 1.25rem; border-top: 1px solid var(--linea); }
+  .bloque h3 { font-size: 1.2rem; }
+  .fila { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: flex-end; }
+  .fila > * { flex: 1 1 10rem; }
+  label.f { display: grid; gap: 0.25rem; color: var(--tinta-2); font-size: .95rem; font-weight: 500; }
+  input:is([type="number"], [type="time"], [type="text"], [type="password"]) { width: 100%; min-height: 3rem; padding: 0.5rem 0.75rem; border: 1px solid #b7c4d2; border-radius: var(--r-chico); background: #fff; }
+  .horario { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0.625rem; align-items: end; }
+  .horario .sw { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; font-weight: 600; }
+  input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--uni); }
+  .nota { color: var(--tenue); font-size: .92rem; }
+  .seguridad { display: flex; gap: 0.625rem; align-items: flex-start; margin-top: 1.25rem; padding: 0.875rem 1rem; border-radius: var(--r-chico); background: var(--uni-claro); color: var(--uni-osc); }
+  .actividad { display: grid; margin: 0; padding: 0; list-style: none; max-height: 26rem; overflow: auto; }
+  .actividad li { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.5rem; padding: 0.625rem 0; border-top: 1px solid var(--linea); }
+  .actividad li:first-child { border-top: 0; }
+  .actividad .h { color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .actividad small { color: var(--tenue); }
+
+  /* ---------- Historial ---------- */
+  .barra-graf { display: flex; flex-wrap: wrap; gap: 0.625rem; align-items: center; margin-bottom: 1rem; }
+  .tabs, .rangos { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+  .rangos { margin-left: auto; }
+  .tabs button, .rangos button { min-height: 2.75rem; padding: 0.375rem 0.875rem; border: 1px solid var(--linea); border-radius: 999px; background: var(--blanco); color: var(--tinta-2); font-weight: 600; }
+  .tabs button[aria-pressed="true"], .rangos button[aria-pressed="true"] { border-color: var(--uni); background: var(--uni); color: #fff; }
+  .resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+  .resumen div { padding: 0.625rem 0.875rem; border-radius: var(--r-chico); background: var(--fondo); color: var(--tinta-2); font-size: .92rem; }
+  .resumen b { display: block; font-family: var(--cifra); font-size: 1.6rem; color: var(--tinta); }
+  .lienzo { position: relative; height: 18rem; }
+  .lienzo .vacio { position: absolute; inset: 0; display: grid; place-items: center; }
+
+  /* ---------- Cómo funciona ---------- */
+  .pasos { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+  .paso { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0.875rem; align-items: start; }
+  .paso .ic { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--uni-claro); color: var(--uni); }
+  .paso .ic .ico { width: 1.6rem; height: 1.6rem; }
+  .paso h3 { font-size: 1.15rem; }
+  .paso p { color: var(--tinta-2); }
+
+  footer { padding: 2rem 0 2.5rem; border-top: 1px solid var(--linea); color: var(--tinta-2); text-align: center; }
+  footer .credito { display: block; margin-top: 0.5rem; color: #8a98a8; font-size: .78rem; }
+  footer .credito a { color: inherit; }
+
+  /* ---------- Acceso de operador ---------- */
+  dialog { width: min(100% - 2rem, 27rem); padding: 0; border: 0; border-radius: var(--r); box-shadow: 0 20px 60px #0a1a3340; }
+  dialog::backdrop { background: #0a1a3399; }
+  dialog form { display: grid; gap: 0.875rem; padding: 1.75rem; }
+  dialog h2 { font-size: 1.6rem; }
+  .err { min-height: 1.25rem; color: var(--rojo); font-size: .95rem; }
+  .chk { display: flex; align-items: center; gap: 0.5rem; color: var(--tinta-2); }
+
+  .toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 30; max-width: calc(100% - 2rem); padding: 0.75rem 1.25rem; border-radius: var(--r-chico); background: var(--tinta); color: #fff; transform: translate(-50%, 1rem); opacity: 0; transition: .25s; pointer-events: none; }
+  .toast.ver { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (min-width: 760px) {
+    .sensores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .horas { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .cl-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dia { grid-template-columns: 6rem 2.25rem minmax(0, 1fr) 6.5rem minmax(0, 15rem); }
+    .dia .ll { grid-column: auto; justify-content: flex-end; }
+    .pasos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .paso { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 980px) {
+    .portada .wrap { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; }
+    .sonda { justify-content: flex-end; }
+    .clima-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+    .cl-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .control-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+  }
+  @media (max-width: 980px) {
+    .barra .wrap { flex-wrap: wrap; row-gap: 0; padding-top: 0.5rem; }
+    .menu { order: 3; width: 100%; margin: 0; overflow-x: auto; padding-bottom: 0.375rem; }
+    .acceso { margin-left: auto; }
+    .marca { flex: 1 1 0; min-width: 0; }
+  }
+  @media (max-width: 600px) {
+    .wrap { width: calc(100% - 1.5rem); }
+    .barra .wrap { min-height: 4.5rem; gap: 0.75rem; }
+    .marca svg { width: 5.25rem; }
+    .marca-texto b { font-size: 1.12rem; }
+    .marca-texto small { font-size: .82rem; }
+    .acceso .btn { min-height: 2.5rem; padding: 0.375rem 0.75rem; font-size: .9rem; }
+    .portada .wrap { gap: 1rem; padding-block: 1.125rem 1.375rem; }
+    .lugar { font-size: .9rem; }
+    #respuesta { margin-top: 0.25rem; font-size: 2.35rem; }
+    #respuestaTexto { margin-top: 0.5rem; font-size: 1rem; }
+    .estado-linea { gap: 0.375rem; margin-top: 0.875rem; }
+    .pill { padding: 0.25rem 0.625rem; font-size: .8rem; gap: 0.375rem; }
+    .pill i { width: 0.5rem; height: 0.5rem; }
+    .sonda { gap: 1rem; align-items: center; }
+    .columna { width: 3.5rem; height: 7.5rem; border-width: 2px; border-radius: 0.875rem 0.875rem 1.25rem 1.25rem; }
+    .columna .pasto { height: 0.75rem; }
+    .sonda-dato .valor { font-size: 3.75rem; }
+    .sonda-dato p { margin-top: 0.25rem; font-size: .9rem; }
+    .sonda-dato .lim { margin-top: 0.25rem; font-size: .85rem; }
+    .cl-claves { grid-template-columns: 1fr 1fr; }
+    .clave .v { font-size: 2rem; }
+    .clave { padding: 0.875rem 1rem; }
+    .horario { grid-template-columns: 1fr 1fr; }
+    .horario .sw { grid-column: 1 / -1; min-height: 0; }
+    .rangos { margin-left: 0; }
+    .barra { position: static; }
+    .operador-pill { display: none !important; }
+    .largo { display: none; }
+    .sensor.ancho { grid-column: 1 / -1; }
+    .sensor .v { font-size: 2.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3.2c3.3 4.1 5.6 7.3 5.6 10.2a5.6 5.6 0 0 1-11.2 0c0-2.9 2.3-6.1 5.6-10.2z"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 13.9V5.5a2 2 0 0 1 4 0v8.4a4 4 0 1 1-4 0z"/><path d="M12 9.5v6.3"/></symbol>
+  <symbol id="i-aire" viewBox="0 0 24 24"><path d="M9 3.5c2 2.5 3.4 4.5 3.4 6.2a3.4 3.4 0 0 1-6.8 0C5.6 8 7 6 9 3.5z"/><path d="M3 16.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0M3 20.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/></symbol>
+  <symbol id="i-tanque" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M5 12c2.3-1.2 4.7 1.2 7 0s4.7-1.2 7 0"/></symbol>
+  <symbol id="i-bomba" viewBox="0 0 24 24"><circle cx="9" cy="13" r="5"/><path d="M14 13h6v-3M9 8V4h4M9 13l2-2"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.1 2.1L15.2 10"/></symbol>
+  <symbol id="i-suelo" viewBox="0 0 24 24"><path d="M12 19v-6.5"/><path d="M12 12.5c0-3.3 2.2-5.4 6.3-5.4 0 3.3-2.2 5.4-6.3 5.4z"/><path d="M12 14.6c0-2.6-1.8-4.2-5.2-4.2 0 2.6 1.8 4.2 5.2 4.2z"/><path d="M3 19h18"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7.2 18.5h10a4.2 4.2 0 0 0 .4-8.4 6 6 0 0 0-11.5 1.3 3.6 3.6 0 0 0 1.1 7.1z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10 17.5h4M9.5 13v-2M12 13V8.5M14.5 13v-3.5"/></symbol>
+  <symbol id="i-grafica" viewBox="0 0 24 24"><path d="M3.5 4v16h17"/><path d="M7 15l4-4.5 3 2.5 5.5-6"/></symbol>
+  <symbol id="i-control" viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="15" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="13" r="2"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.5v4h-4"/><path d="M12 8v4l2.5 2"/></symbol>
+  <symbol id="i-mano" viewBox="0 0 24 24"><path d="M12 3.5v7.5"/><path d="M7.3 6.6a7 7 0 1 0 9.4 0"/></symbol>
+  <symbol id="i-paro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5l7-7"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l1.5 1.5"/></symbol>
+  <symbol id="i-ruta" viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M8 6h8a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h8"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></symbol>
+  <symbol id="i-solnube" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.2"/><path d="M8.5 2.3v1.5M2.3 8.5h1.5M4.1 4.1l1.1 1.1M12.9 4.1l-1.1 1.1"/><path d="M9.2 20h8a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.1A3 3 0 0 0 9.2 20z"/></symbol>
+  <symbol id="i-lluvia" viewBox="0 0 24 24"><path d="M7.2 14.5h10a4.2 4.2 0 0 0 .4-8.4 6 6 0 0 0-11.5 1.3 3.6 3.6 0 0 0 1.1 7.1z"/><path d="M8.5 17.3l-1 2.6M12.5 17.3l-1 2.6M16.5 17.3l-1 2.6"/></symbol>
+  <symbol id="i-tormenta" viewBox="0 0 24 24"><path d="M7.2 14.5h10a4.2 4.2 0 0 0 .4-8.4 6 6 0 0 0-11.5 1.3 3.6 3.6 0 0 0 1.1 7.1z"/><path d="M12.6 15.2l-2.1 3.3h3l-2.1 3.3"/></symbol>
+  <symbol id="i-niebla" viewBox="0 0 24 24"><path d="M7.2 12h10a4 4 0 0 0 .4-7.8 5.6 5.6 0 0 0-10.8 1.2A3.4 3.4 0 0 0 7.2 12z"/><path d="M4 15.5h16M6 19h12"/></symbol>
+  <symbol id="i-viento" viewBox="0 0 24 24"><path d="M3 9h11a2.6 2.6 0 1 0-2.6-2.6"/><path d="M3 13h15a2.6 2.6 0 1 1-2.6 2.6"/><path d="M3 17h6.5"/></symbol>
+  <symbol id="i-evapora" viewBox="0 0 24 24"><path d="M9 9.5V3.5M9 3.5L7 5.5M9 3.5l2 2M15 9.5V5.5M15 5.5l-2 2M15 5.5l2 2"/><path d="M3 14c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/><path d="M3 18.5c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0"/></symbol>
+  <symbol id="i-ubicacion" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.9v.1"/></symbol>
+  <symbol id="i-amanecer" viewBox="0 0 24 24"><path d="M3 18h18M7 18a5 5 0 0 1 10 0"/><path d="M12 4v5M9.8 6.2 12 4l2.2 2.2"/></symbol>
+</svg>
+
+<header class="barra">
+  <div class="wrap">
+    <a class="marca" href="#hoy" aria-label="Riego Inteligente UNI, inicio">
+      <svg viewBox="0 0 610 377" role="img" aria-label="Logo de la UNI" xmlns="http://www.w3.org/2000/svg"><path fill="#063581" d="M0 0h610v377H0z"/><path fill="#fff" d="M102 0h25v252h102V95h152v282h-25V126H254v157H102zM483 0h25v95h102v31H508v157h-25z"/></svg>
+      <span class="marca-texto"><b>Riego Inteligente</b><small>Universidad Nacional de Ingeniería</small></span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      <a href="#hoy">Hoy</a>
+      <a href="#clima">Clima</a>
+      <a href="#control" id="menuControl" hidden>Control</a>
+      <a href="#historial">Historial</a>
+      <a href="#como">Cómo funciona</a>
+    </nav>
+    <div class="acceso">
+      <span class="operador-pill" id="quien" hidden></span>
+      <button class="btn borde" id="btnAcceso" type="button"><svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador<span class="largo">es</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="portada" id="hoy" aria-labelledby="respuesta">
+  <div class="wrap">
+    <div>
+      <p class="lugar" id="lugarHoy">Hoy en la parcela</p>
+      <h1 id="respuesta">Conectando con el sistema…</h1>
+      <p id="respuestaTexto">En unos segundos verás si el cultivo necesita agua.</p>
+      <div class="estado-linea">
+        <span class="pill espera" id="pSistema"><i></i>Sistema: conectando</span>
+        <span class="pill" id="pHora"><i></i>Sin lecturas todavía</span>
+        <span class="pill" id="pModo"><i></i>Modo: –</span>
+      </div>
+    </div>
+    <figure class="sonda" aria-label="Humedad del suelo">
+      <div class="columna" aria-hidden="true"><span class="agua" id="colAgua"></span><span class="limite" id="colLimite" style="bottom:30%"></span><span class="pasto"></span></div>
+      <figcaption class="sonda-dato">
+        <div class="valor num" id="vSuelo">–<small>%</small></div>
+        <p>Humedad del suelo<br> <span id="nSuelo">medida en la raíz por radio</span></p>
+        <span class="lim" id="vLimite">Riega bajo 30 %</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="alertasSistema" hidden></div>
+
+  <section class="seccion" aria-labelledby="tSensores">
+    <h2 id="tSensores"><svg class="ico" aria-hidden="true"><use href="#i-radio"/></svg>Sensores en vivo</h2>
+    <p class="bajada">Se actualizan cada 5 segundos desde el ESP32.</p>
+    <div class="sensores">
+      <div class="sensor" style="--c:var(--sol)">
+        <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-temp"/></svg>Temperatura</span>
+        <span class="v num" id="vTemp">–<small>°C</small></span>
+        <span class="tag" id="tTemp">–</span>
+      </div>
+      <div class="sensor">
+        <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-aire"/></svg>Humedad del aire</span>
+        <span class="v num" id="vHr">–<small>%</small></span>
+        <span class="n">Sensor DHT11</span>
+      </div>
+      <div class="sensor ancho">
+        <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-tanque"/></svg>Tanque de agua</span>
+        <div class="fila-v"><span class="tanque-mini" aria-hidden="true"><i id="tqNivel" style="height:0"></i></span><span class="v num" id="vNivel">–<small>%</small></span></div>
+        <span class="tag" id="tTanque">–</span>
+      </div>
+      <div class="sensor ancho" style="--c:var(--uni)">
+        <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-bomba"/></svg>Salidas</span>
+        <div class="salida"><span>Riego por humedad</span><b id="sR1">–</b></div>
+        <div class="salida"><span>Riego por temperatura</span><b id="sR2">–</b></div>
+        <div class="salida"><span>Alarma de tubería</span><b id="sLdr">–</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="clima" aria-labelledby="tClima">
+    <h2 id="tClima"><svg class="ico" aria-hidden="true"><use href="#i-solnube"/></svg>Clima y agua para el cultivo</h2>
+    <div class="cl-cab">
+      <p class="bajada">Pronóstico de la zona, unido a lo que miden los sensores.</p>
+      <div class="cl-lugar">
+        <label class="sr" for="clLugar">Lugar del pronóstico</label>
+        <select id="clLugar"></select>
+        <button class="btn borde" type="button" id="clMiUbicacion"><svg class="ico" aria-hidden="true"><use href="#i-mira"/></svg>Usar mi ubicación</button>
+      </div>
+    </div>
+    <div id="clCuerpo"><div class="vacio">Cargando el pronóstico del tiempo…</div></div>
+  </section>
+
+  <section class="seccion" id="control" aria-labelledby="tControl" hidden>
+    <h2 id="tControl"><svg class="ico" aria-hidden="true"><use href="#i-control"/></svg>Control del riego</h2>
+    <p class="bajada">Solo para operadores. Las órdenes llegan al ESP32 en uno o dos segundos.</p>
+    <div class="control-grid">
+      <div class="panel">
+        <div class="modos" role="group" aria-label="Modo de funcionamiento">
+          <button type="button" data-modo="auto" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-auto"/></svg>Automático<small>Decide con los sensores</small></button>
+          <button type="button" data-modo="manual" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-mano"/></svg>Manual<small>Tú decides</small></button>
+          <button type="button" data-modo="paro" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-paro"/></svg>Paro<small>Todo apagado</small></button>
+        </div>
+        <p class="nota" id="hintModo" style="margin-top:.75rem"></p>
+
+        <div class="bloque">
+          <h3>Riego manual</h3>
+          <div class="fila">
+            <button class="btn agua" id="btnOn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-gota"/></svg>Encender riego</button>
+            <button class="btn borde" id="btnOff" type="button">Apagar riego</button>
+          </div>
+          <div class="fila">
+            <label class="f">Regar durante (minutos)<input type="number" id="minutos" min="1" max="240" value="10"></label>
+            <button class="btn" id="btnTemp" type="button" style="flex:0 1 auto">Regar y apagar solo</button>
+          </div>
+          <p class="nota" id="hintTemp">Riega ese tiempo y se apaga solo.</p>
+        </div>
+
+        <div class="bloque">
+          <h3>Límites del modo automático</h3>
+          <div class="fila">
+            <label class="f">Regar si la humedad del suelo baja de (%)<input type="number" id="slim" min="0" max="95"></label>
+            <label class="f">Regar si la temperatura pasa de (°C)<input type="number" id="tlim" min="0" max="60" step="0.5"></label>
+          </div>
+          <p class="nota">Por humedad, el riego se apaga cuando el suelo sube 5 puntos sobre el límite.</p>
+          <button class="btn" id="btnAjustes" type="button">Guardar límites</button>
+        </div>
+
+        <div class="bloque">
+          <h3>Horarios diarios</h3>
+          <div class="horario"><label class="sw"><input type="checkbox" id="a1">Horario 1</label><label class="f">Hora<input type="time" id="h1"></label><label class="f">Minutos<input type="number" id="d1" min="1" max="240"></label></div>
+          <div class="horario"><label class="sw"><input type="checkbox" id="a2">Horario 2</label><label class="f">Hora<input type="time" id="h2"></label><label class="f">Minutos<input type="number" id="d2" min="1" max="240"></label></div>
+          <p class="nota">Se cumplen aunque esta página esté cerrada, excepto en modo Paro.</p>
+          <button class="btn" id="btnHor" type="button">Guardar horarios</button>
+        </div>
+        <div class="seguridad"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Por seguridad, el riego no enciende con el tanque vacío ni con la alarma de la tubería activa.</span></div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:1.2rem;margin-bottom:.5rem">Actividad en este dispositivo</h3>
+        <ul class="actividad" id="actividad"><li><span class="h">–</span><span>Todavía no hay acciones.</span></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" id="historial" aria-labelledby="tHist">
+    <h2 id="tHist"><svg class="ico" aria-hidden="true"><use href="#i-grafica"/></svg>Historial</h2>
+    <p class="bajada">El sistema guarda un promedio cada 5 minutos de las últimas 24 horas.</p>
+    <div class="panel">
+      <div class="barra-graf">
+        <div class="tabs" role="group" aria-label="Variable">
+          <button type="button" data-var="s" aria-pressed="true">Humedad del suelo</button>
+          <button type="button" data-var="t" aria-pressed="false">Temperatura</button>
+          <button type="button" data-var="n" aria-pressed="false">Tanque</button>
+          <button type="button" data-var="r" aria-pressed="false">Tiempo regando</button>
+        </div>
+        <div class="rangos" role="group" aria-label="Periodo">
+          <button type="button" data-rango="vivo" aria-pressed="true">En vivo</button>
+          <button type="button" data-rango="6" aria-pressed="false">6 h</button>
+          <button type="button" data-rango="24" aria-pressed="false">24 h</button>
+        </div>
+      </div>
+      <div class="resumen"><div>Mínimo<b id="rMin">–</b></div><div>Promedio<b id="rProm">–</b></div><div>Máximo<b id="rMax">–</b></div></div>
+      <div class="lienzo"><canvas id="grafica" aria-label="Gráfica de la variable elegida"></canvas><div class="vacio" id="graVacio">Esperando datos…</div></div>
+      <p class="nota" id="graNota" style="margin-top:.75rem"></p>
+    </div>
+  </section>
+
+  <section class="seccion" id="como" aria-labelledby="tComo">
+    <h2 id="tComo"><svg class="ico" aria-hidden="true"><use href="#i-ruta"/></svg>Cómo funciona</h2>
+    <p class="bajada">Del suelo a tu teléfono en cinco pasos.</p>
+    <ol class="pasos">
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-suelo"/></svg></span><div><h3>Sensor en la raíz</h3><p>Un sensor YL-69 mide cuánta agua tiene el suelo donde están las raíces.</p></div></li>
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-radio"/></svg></span><div><h3>Enlace por radio</h3><p>Un Arduino envía la lectura por radio nRF24L01, sin necesidad de WiFi en la parcela.</p></div></li>
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg></span><div><h3>El ESP32 decide</h3><p>Suma temperatura, tanque y alarma de tubería, y enciende la bomba solo cuando es seguro.</p></div></li>
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-nube"/></svg></span><div><h3>Nube cifrada</h3><p>Cada 5 segundos el estado viaja cifrado a la nube.</p></div></li>
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></span><div><h3>Esta página</h3><p>Une los sensores con el pronóstico y te dice cuándo conviene regar.</p></div></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Sistema de Riego Inteligente de la Universidad Nacional de Ingeniería, presentado en la Feria Nacional UNI.
+    <small class="credito">Datos del tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</small>
+  </div>
+</footer>
+
+<dialog id="dlgAcceso" aria-labelledby="tAcceso">
+  <form id="formAcceso" method="dialog">
+    <h2 id="tAcceso">Acceso de operador</h2>
+    <p class="nota">Con tu cuenta puedes cambiar el modo, regar a mano, ajustar límites y programar horarios.</p>
+    <label class="f">Usuario<input type="text" id="lu" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label class="f">Contraseña<input type="password" id="lp" autocomplete="current-password"></label>
+    <label class="chk"><input type="checkbox" id="lr">Mantener la sesión en este dispositivo</label>
+    <p class="err" id="lerr" role="status"></p>
+    <div class="fila"><button class="btn borde" type="button" id="btnCancelar">Cancelar</button><button class="btn" type="submit" id="btnLogin">Entrar</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ================== CONEXIÓN CON EL ESP32 (nube EMQX) ==================
+const BROKER_URL = "wss://tf31ff2d.ala.us-east-1.emqxsl.com:8084/mqtt";
+// Cuenta PÚBLICA de solo lectura: en EMQX tiene prohibido publicar órdenes.
+const VISOR_USER = "visor", VISOR_PASS = "verRiegoUNI2026";
+const T_ESTADO = "riego_uni/estado", T_CMD = "riego_uni/cmd", T_ONLINE = "riego_uni/online", T_HIST = "riego_uni/historial";
+const GUARDADO = "riegoUniOperador";
+
+const $ = id => document.getElementById(id);
+let cliente = null, sesion = null, est = null, estRecibido = 0, espOnline = null, hist = null;
+const vivo = [], editado = new Set(), actividad = [];
+let consejo = null;   // recomendación calculada con el pronóstico
+
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("ver"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("ver"), 2600); }
+function esc(t){ return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hhmm(ms){ const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function pill(id, txt, clase){ const el = $(id); el.className = "pill" + (clase ? " " + clase : ""); el.innerHTML = "<i></i>" + esc(txt); }
+function leerSesion(){ try { return JSON.parse(localStorage.getItem(GUARDADO)); } catch(e) { return null; } }
+
+function conectar(usuario, clave){
+  return new Promise(resolve => {
+    if (cliente) { try { cliente.end(true); } catch(e) {} }
+    let listo = false;
+    const c = mqtt.connect(BROKER_URL, {
+      username: usuario, password: clave,
+      clientId: "web-" + usuario + "-" + Math.random().toString(16).slice(2, 8),
+      clean: true, reconnectPeriod: 4000, connectTimeout: 10000
+    });
+    cliente = c;
+    c.on("connect", () => {
+      c.subscribe([T_ESTADO, T_ONLINE, T_HIST], { qos: 1 });
+      if (!listo) { listo = true; resolve(true); }
+      pintarConexion();
+    });
+    c.on("message", (topic, payload) => {
+      const txt = payload.toString();
+      if (topic === T_ONLINE) { espOnline = (txt === "1"); pintarConexion(); return; }
+      let d; try { d = JSON.parse(txt); } catch(e) { return; }
+      if (topic === T_ESTADO) { est = d; estRecibido = Date.now(); agregarVivo(d); pintar(d); }
+      if (topic === T_HIST) { hist = d; dibujar(); }
+    });
+    c.on("error", err => {
+      if (/auth|Not authorized|Bad user/i.test(String(err && err.message || err))) {
+        c.end(true); if (!listo) { listo = true; resolve(false); }
+      }
+    });
+    c.on("close", () => { if (cliente === c) pintarConexion(); });
+    setTimeout(() => { if (!listo) { listo = true; resolve(null); } }, 15000);
+  });
+}
+
+async function entrarVisitante(){
+  sesion = null; mostrarPerfil();
+  if (typeof mqtt === "undefined") { pill("pSistema", "Sin conexión: recarga la página", "mal"); return; }
+  const ok = await conectar(VISOR_USER, VISOR_PASS);
+  if (ok === false) pill("pSistema", "La nube rechazó la cuenta de visitante", "mal");
+}
+
+async function iniciarSesion(u, p, recordar, automatico){
+  $("btnLogin").disabled = true; $("btnLogin").textContent = "Entrando…"; $("lerr").textContent = "";
+  const ok = await conectar(u, p);
+  $("btnLogin").disabled = false; $("btnLogin").textContent = "Entrar";
+  if (ok) {
+    sesion = { u, p };
+    try { recordar ? localStorage.setItem(GUARDADO, JSON.stringify(sesion)) : localStorage.removeItem(GUARDADO); } catch(e) {}
+    if ($("dlgAcceso").open) $("dlgAcceso").close();
+    mostrarPerfil();
+    if (!automatico) { toast("Entraste como " + u); location.hash = "#control"; }
+    registrar("Inició sesión");
+    if (est) pintar(est);
+  } else {
+    try { localStorage.removeItem(GUARDADO); } catch(e) {}
+    $("lerr").textContent = ok === false ? "Usuario o contraseña incorrectos." : "No se pudo conectar. Revisa tu internet.";
+    if (!$("dlgAcceso").open) $("dlgAcceso").showModal();
+    entrarVisitanteSilencioso();
+  }
+}
+function entrarVisitanteSilencioso(){ conectar(VISOR_USER, VISOR_PASS); }
+
+function cerrarSesion(){
+  registrar("Cerró sesión");
+  try { localStorage.removeItem(GUARDADO); } catch(e) {}
+  entrarVisitante();
+  toast("Sesión cerrada");
+}
+
+function mostrarPerfil(){
+  const op = !!sesion;
+  $("control").hidden = !op; $("menuControl").hidden = !op;
+  $("quien").hidden = !op; $("quien").textContent = op ? "Operador: " + sesion.u : "";
+  $("btnAcceso").innerHTML = op ? "Salir" : '<svg class="ico" aria-hidden="true"><use href="#i-llave"/></svg>Operador<span class="largo">es</span>';
+}
+
+function registrar(texto){
+  actividad.unshift({ ms: Date.now(), t: texto, u: sesion ? sesion.u : "visitante" });
+  if (actividad.length > 30) actividad.pop();
+  $("actividad").innerHTML = actividad.map(a => '<li><span class="h">' + hhmm(a.ms) + '</span><span>' + esc(a.t) + '<br><small>por ' + esc(a.u) + '</small></span></li>').join("");
+}
+
+function enviar(orden, texto){
+  if (!sesion) { toast("Entra como operador para controlar el riego"); return; }
+  if (!cliente || !cliente.connected) { toast("Sin conexión con la nube"); return; }
+  cliente.publish(T_CMD, orden, { qos: 1 }, err => {
+    if (err) { toast("No se pudo enviar la orden"); return; }
+    if (espOnline === false) toast("Orden enviada, pero el ESP32 está desconectado");
+    else if (texto) toast(texto);
+    if (texto) registrar(texto);
+  });
+}
+
+// ================== PINTAR EL ESTADO ==================
+function pintarConexion(){
+  const reciente = Date.now() - estRecibido < 20000;
+  if (!cliente || !cliente.connected) pill("pSistema", "Sin conexión con la nube", "mal");
+  else if (espOnline === false) pill("pSistema", "ESP32 desconectado", "mal");
+  else if (reciente) pill("pSistema", "Sistema en línea", "ok");
+  else if (estRecibido) pill("pSistema", "Sin lecturas recientes", "mal");
+  else pill("pSistema", "Esperando al ESP32", "espera");
+  if (estRecibido) {
+    const s = Math.round((Date.now() - estRecibido) / 1000);
+    pill("pHora", "Última lectura " + (s < 5 ? "ahora mismo" : "hace " + (s < 60 ? s + " s" : Math.round(s / 60) + " min")), "");
+  }
+}
+
+function motivoRiego(e){
+  if (e.temporal > 0) return "Riego por tiempo: quedan " + Math.ceil(e.temporal / 60) + " min.";
+  if (e.prog) return "Horario programado en curso.";
+  if (e.modo === "manual") return "Encendido a mano por un operador.";
+  if (e.r1) return "El suelo bajó del " + e.slim + " %, así que la bomba está regando.";
+  return "La temperatura pasó de " + e.tlim + " °C.";
+}
+
+function pintarRespuesta(){
+  const e = est;
+  let t, x;
+  if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
+  else if (e.modo === "paro") { t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
+  else if (e.ldr) { t = "Riego detenido por seguridad"; x = "El sensor de la tubería detectó una posible fuga o rotura. Revisa la línea antes de volver a regar."; }
+  else if (!e.agua) { t = "El tanque está vacío"; x = "La bomba no puede encender hasta que el tanque tenga agua" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta la superficie)." : "."); }
+  else if (e.r1 || e.r2) { t = "Regando ahora"; x = motivoRiego(e); }
+  else if (consejo) { t = consejo.titulo; x = consejo.texto; }
+  else if (e.suelo == null || e.suelo < 0) { t = "Sin datos del suelo"; x = "No llegan lecturas por radio desde la parcela. Revisa el transmisor y el receptor."; }
+  else { t = "El suelo tiene buena humedad"; x = "Está al " + e.suelo + " %, sobre el límite de " + e.slim + " %."; }
+  $("respuesta").textContent = t;
+  $("respuestaTexto").textContent = x;
+}
+
+function pintar(e){
+  est = e;
+  pintarConexion();
+  const nombres = { auto: "Automático", manual: "Manual", paro: "Paro" };
+  pill("pModo", "Modo " + (nombres[e.modo] || e.modo), e.modo === "paro" ? "mal" : "");
+
+  const sinS = e.suelo == null || e.suelo < 0, lim = e.slim || 30;
+  $("vSuelo").innerHTML = (sinS ? "–" : e.suelo) + "<small>%</small>";
+  $("colAgua").style.height = (sinS ? 0 : Math.max(0, Math.min(100, e.suelo))) + "%";
+  $("colLimite").style.bottom = lim + "%";
+  $("vLimite").textContent = "Riega bajo " + lim + " %";
+  $("nSuelo").textContent = sinS ? "sin datos de la radio" : e.suelo < lim ? "seco: necesita agua" : e.suelo > 75 ? "muy húmedo" : "humedad adecuada";
+
+  const t = Number(e.temp);
+  $("vTemp").innerHTML = t.toFixed(1) + "<small>°C</small>";
+  const tt = $("tTemp"); tt.className = "tag " + (t > e.tlim ? "aviso" : "bien"); tt.textContent = t > e.tlim ? "Sobre " + e.tlim + " °C" : "Bajo " + e.tlim + " °C";
+  $("vHr").innerHTML = Math.round(e.hr) + "<small>%</small>";
+  const nv = e.nivel == null ? -1 : e.nivel;
+  $("vNivel").innerHTML = (nv < 0 ? "–" : nv) + "<small>%</small>";
+  $("tqNivel").style.height = (nv < 0 ? 0 : nv) + "%";
+  const tq = $("tTanque"); tq.className = "tag " + (e.agua ? "bien" : "mal"); tq.textContent = e.dist < 0 ? "Sensor sin lectura" : e.agua ? "Con agua" : "Vacío";
+  const on = (id, v, txtOn) => { const el = $(id); el.textContent = v ? txtOn : "Apagado"; el.style.color = v ? "var(--agua)" : "var(--tenue)"; };
+  on("sR1", e.r1, "Regando"); on("sR2", e.r2, "Regando");
+  const l = $("sLdr"); l.textContent = e.ldr ? "Activa" : "Normal"; l.style.color = e.ldr ? "var(--rojo)" : "var(--hoja)";
+
+  // Control
+  document.querySelectorAll(".modos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === e.modo)));
+  $("hintModo").textContent = ({ auto: "Riega cuando el suelo está seco o hace mucho calor, y en los horarios.", manual: "Tú enciendes y apagas el riego. Los horarios también funcionan.", paro: "Nada riega: ni sensores, ni horarios, ni botones." })[e.modo] || "";
+  $("hintTemp").textContent = e.temporal > 0 ? "Regando por tiempo: quedan " + Math.floor(e.temporal / 60) + " min " + (e.temporal % 60) + " s. Apagar riego lo cancela." : "Riega ese tiempo y se apaga solo.";
+  $("btnTemp").disabled = e.modo === "paro";
+  const poner = (id, v) => { if (editado.has(id) || document.activeElement === $(id)) return; const el = $(id); if (el.type === "checkbox") el.checked = !!v; else el.value = v; };
+  poner("a1", e.a1); poner("h1", e.h1); poner("d1", e.d1); poner("a2", e.a2); poner("h2", e.h2); poner("d2", e.d2);
+  poner("tlim", e.tlim); poner("slim", e.slim);
+
+  pintarClima();
+  pintarRespuesta();
+  if (rango === "vivo") dibujar();
+}
+
+// ================== HISTORIAL ==================
+let variable = "s", rango = "vivo", grafica = null;
+const VARS = {
+  s: { nombre: "Humedad del suelo", uni: "%", color: "#0e7cc2", min: 0, max: 100, tipo: "line", dec: 0 },
+  t: { nombre: "Temperatura", uni: "°C", color: "#d9861c", tipo: "line", dec: 1 },
+  n: { nombre: "Nivel del tanque", uni: "%", color: "#2f8a3e", min: 0, max: 100, tipo: "line", dec: 0 },
+  r: { nombre: "Tiempo regando", uni: "%", color: "#063581", min: 0, max: 100, tipo: "bar", dec: 0 }
+};
+function agregarVivo(e){
+  vivo.push({ ms: Date.now(), s: e.suelo >= 0 ? e.suelo : null, t: e.temp || null, n: e.nivel >= 0 ? e.nivel : null, r: (e.r1 || e.r2) ? 100 : 0 });
+  while (vivo.length > 180) vivo.shift();
+}
+function puntosHistorial(horas){
+  if (!hist || !hist.u || !hist.u.length) return [];
+  let refUp = hist.up, refMs = Date.now();
+  if (est && est.up != null && est.up >= hist.up) { refUp = est.up; refMs = estRecibido; }
+  const desde = Date.now() - horas * 3600e3, pts = [];
+  for (let i = 0; i < hist.u.length; i++) {
+    const ms = refMs - (refUp - hist.u[i]) * 1000;
+    if (ms < desde) continue;
+    pts.push({ ms, s: hist.s[i] >= 0 ? hist.s[i] : null, t: hist.t[i], n: hist.n[i] >= 0 ? hist.n[i] : null, r: hist.r[i] });
+  }
+  return pts;
+}
+function dibujar(){
+  if (typeof Chart === "undefined") return;
+  const v = VARS[variable];
+  const pts = rango === "vivo" ? vivo : puntosHistorial(+rango);
+  const datos = pts.map(p => p[variable]), nums = datos.filter(x => x != null), hay = nums.length > 0;
+  $("graVacio").hidden = hay;
+  if (!hay) $("graVacio").textContent = rango === "vivo" ? "Esperando lecturas en vivo (llegan cada 5 segundos)…" : "Todavía no hay historial. El sistema guarda un punto cada 5 minutos.";
+  const f = x => (+x).toFixed(v.dec) + " " + v.uni;
+  $("rMin").textContent = hay ? f(Math.min(...nums)) : "–";
+  $("rMax").textContent = hay ? f(Math.max(...nums)) : "–";
+  $("rProm").textContent = hay ? f(nums.reduce((a, b) => a + b, 0) / nums.length) : "–";
+  const ds = [{ label: v.nombre, data: datos, type: v.tipo, borderColor: v.color, backgroundColor: v.tipo === "bar" ? v.color : v.color + "22",
+    fill: v.tipo === "line" && variable !== "t", borderWidth: 2.5, tension: 0.3, spanGaps: true, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 12, borderRadius: 4 }];
+  let nota = "";
+  if (variable === "s" && est) { ds.push({ label: "Límite de riego", data: datos.map(() => est.slim), type: "line", borderColor: "#d9861c", borderDash: [6, 5], borderWidth: 2, pointRadius: 0, fill: false }); nota = "La línea punteada es el límite: por debajo de " + est.slim + " % el sistema riega en modo automático."; }
+  else if (variable === "t" && est) { ds.push({ label: "Temperatura límite", data: datos.map(() => est.tlim), type: "line", borderColor: "#7a4e2a", borderDash: [6, 5], borderWidth: 2, pointRadius: 0, fill: false }); nota = "La línea punteada es la temperatura límite (" + est.tlim + " °C)."; }
+  else if (variable === "r") nota = rango === "vivo" ? "100 % significa que estaba regando en ese momento." : "Porcentaje de cada intervalo de 5 minutos con la bomba encendida.";
+  else if (variable === "n") nota = "100 % es el tanque lleno y 0 % el tanque vacío.";
+  $("graNota").textContent = nota + (rango === "vivo" ? " En vivo muestra los últimos 15 minutos." : "");
+  const opciones = { responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: "#13233a", padding: 10, displayColors: false,
+      callbacks: { label: c => c.raw == null ? c.dataset.label + ": sin dato" : c.dataset.label + ": " + (+c.raw).toFixed(v.dec) + " " + v.uni } } },
+    scales: { x: { grid: { display: false }, ticks: { color: "#66768a", maxTicksLimit: 7, maxRotation: 0 } },
+      y: { min: v.min, max: v.max, grid: { color: "#e6edf3" }, border: { display: false }, ticks: { color: "#66768a", callback: x => x + " " + v.uni } } } };
+  const etiquetas = pts.map(p => hhmm(p.ms));
+  if (grafica && grafica.config.type === v.tipo) { grafica.data.labels = etiquetas; grafica.data.datasets = ds; grafica.options = opciones; grafica.update("none"); }
+  else { if (grafica) grafica.destroy(); grafica = new Chart($("grafica"), { type: v.tipo, data: { labels: etiquetas, datasets: ds }, options: opciones }); }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  variable = b.dataset.var; if (grafica) { grafica.destroy(); grafica = null; } dibujar();
+}));
+document.querySelectorAll(".rangos button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".rangos button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  rango = b.dataset.rango; dibujar();
+}));
+
+// ================== ÓRDENES (operador) ==================
+document.querySelectorAll(".modos button").forEach(b => b.addEventListener("click", () => {
+  const n = { auto: "Automático", manual: "Manual", paro: "Paro" };
+  enviar("modo=" + b.dataset.modo, "Cambió a modo " + n[b.dataset.modo]);
+}));
+$("btnOn").addEventListener("click", () => enviar("regar=on", "Encendió el riego (modo manual)"));
+$("btnOff").addEventListener("click", () => enviar("regar=off", "Apagó el riego"));
+$("btnTemp").addEventListener("click", () => {
+  const n = parseInt($("minutos").value, 10);
+  if (!(n >= 1 && n <= 240)) { toast("Escribe entre 1 y 240 minutos"); return; }
+  enviar("regar_min=" + n, "Riego por " + n + " min");
+});
+["a1", "h1", "d1", "a2", "h2", "d2", "tlim", "slim"].forEach(id => { $(id).addEventListener("input", () => editado.add(id)); $(id).addEventListener("change", () => editado.add(id)); });
+$("btnHor").addEventListener("click", () => {
+  for (const i of [1, 2]) { const h = $("h" + i).value, d = parseInt($("d" + i).value, 10); if (!/^\d{2}:\d{2}$/.test(h) || !(d >= 1 && d <= 240)) { toast("Revisa el horario " + i); return; } }
+  for (const i of [1, 2]) { enviar("h" + i + "=" + $("h" + i).value + "," + parseInt($("d" + i).value, 10) + "," + ($("a" + i).checked ? 1 : 0)); ["a" + i, "h" + i, "d" + i].forEach(id => editado.delete(id)); }
+  toast("Horarios guardados"); registrar("Guardó los horarios");
+});
+$("btnAjustes").addEventListener("click", () => {
+  const t = parseFloat($("tlim").value), s = parseInt($("slim").value, 10);
+  if (!(t >= 0 && t <= 60)) { toast("La temperatura debe estar entre 0 y 60 °C"); return; }
+  if (!(s >= 0 && s <= 95)) { toast("La humedad debe estar entre 0 y 95 %"); return; }
+  enviar("tlim=" + t); enviar("slim=" + s, "Límites guardados: humedad " + s + " %, temperatura " + t + " °C");
+  editado.delete("tlim"); editado.delete("slim");
+});
+
+// ================== ACCESO ==================
+$("btnAcceso").addEventListener("click", () => {
+  if (sesion) { cerrarSesion(); return; }
+  $("lerr").textContent = ""; $("lp").value = ""; $("dlgAcceso").showModal(); $("lu").focus();
+});
+$("btnCancelar").addEventListener("click", () => $("dlgAcceso").close());
+$("formAcceso").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const u = $("lu").value.trim(), p = $("lp").value;
+  if (!u || !p) { $("lerr").textContent = "Escribe tu usuario y tu contraseña."; return; }
+  if (u === VISOR_USER) { $("lerr").textContent = "Esa cuenta es solo para ver. Usa tu cuenta de operador."; return; }
+  iniciarSesion(u, p, $("lr").checked, false);
+});
+
+// ================== CLIMA Y RECOMENDACIÓN DE RIEGO ==================
+// Pronóstico por zona (modelos meteorológicos globales). La recomendación une la lluvia
+// prevista, el agua que pierde el cultivo (ET0, método FAO-56) y la humedad real del suelo.
+const CIUDADES = [
+  { nombre: "León", lat: 12.4344, lon: -86.8780 },
+  { nombre: "Malpaisillo (Larreynaga)", lat: 12.6667, lon: -86.5833 },
+  { nombre: "Managua (UNI)", lat: 12.1328, lon: -86.2700 },
+  { nombre: "Chinandega", lat: 12.6294, lon: -87.1311 },
+  { nombre: "Nagarote", lat: 12.2653, lon: -86.5650 },
+  { nombre: "Masaya", lat: 11.9744, lon: -86.0942 },
+  { nombre: "Granada", lat: 11.9299, lon: -85.9560 },
+  { nombre: "Rivas", lat: 11.4372, lon: -85.8264 },
+  { nombre: "Boaco", lat: 12.4722, lon: -85.6586 },
+  { nombre: "Juigalpa", lat: 12.1060, lon: -85.3645 },
+  { nombre: "Matagalpa", lat: 12.9256, lon: -85.9175 },
+  { nombre: "Jinotega", lat: 13.0910, lon: -86.0023 },
+  { nombre: "Estelí", lat: 13.0919, lon: -86.3538 },
+  { nombre: "Somoto", lat: 13.4806, lon: -86.5833 },
+  { nombre: "Ocotal", lat: 13.6317, lon: -86.4756 },
+  { nombre: "Bluefields", lat: 12.0137, lon: -83.7635 },
+  { nombre: "Puerto Cabezas", lat: 14.0352, lon: -83.3888 }
+];
+const CLIMA_GUARDADO = "riegoUniClimaLugar", CLIMA_URL = "https://api.open-meteo.com/v1/forecast";
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+let clima = null, climaLugar = null, climaHora = 0, climaTimer = null, climaClave = "";
+
+function distanciaKm(a, b){ const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r; const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
+function cercana(p){ return CIUDADES.reduce((m, c) => (distanciaKm(p, c) < distanciaKm(p, m) ? c : m), CIUDADES[0]); }
+function tiempoDe(code, dia){
+  if (code === 0) return { t: dia === 0 ? "Despejado" : "Soleado", i: dia === 0 ? "i-luna" : "i-sol", sol: dia !== 0 };
+  if (code <= 2) return { t: code === 1 ? "Mayormente despejado" : "Parcialmente nublado", i: dia === 0 ? "i-luna" : "i-solnube" };
+  if (code === 3) return { t: "Nublado", i: "i-nube" };
+  if (code === 45 || code === 48) return { t: "Neblina", i: "i-niebla" };
+  if (code >= 51 && code <= 57) return { t: "Llovizna", i: "i-lluvia" };
+  if (code >= 61 && code <= 67) return { t: code >= 65 ? "Lluvia fuerte" : "Lluvia", i: "i-lluvia" };
+  if (code >= 80 && code <= 82) return { t: code === 82 ? "Aguaceros fuertes" : "Aguaceros", i: "i-lluvia" };
+  if (code >= 95) return { t: "Tormenta eléctrica", i: "i-tormenta" };
+  return { t: "Nublado", i: "i-nube" };
+}
+function icono(id, sol){ return '<svg class="ico' + (sol ? ' sol' : '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+function rumbo(g){ return ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"][Math.round(g / 45) % 8]; }
+function nivelUV(u){ return u < 3 ? "bajo" : u < 6 ? "moderado" : u < 8 ? "alto" : u < 11 ? "muy alto" : "extremo"; }
+function fechaLocal(s){ const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); }
+function horaDe(s){ return parseInt(s.slice(11, 13), 10); }
+function mm(x){ return (Math.round(x * 10) / 10).toLocaleString("es-NI", { maximumFractionDigits: 1 }); }
+function entero(x){ return Math.round(x).toLocaleString("es-NI"); }
+function nombreCorto(l){ return l.propia ? "tu zona" : l.nombre.replace(/ \(.*\)/, ""); }
+
+function llenarLugares(){
+  const sel = $("clLugar");
+  const op = CIUDADES.map((c, i) => '<option value="' + i + '">' + esc(c.nombre) + '</option>');
+  if (climaLugar.propia) op.unshift('<option value="propia">' + esc(climaLugar.nombre) + '</option>');
+  sel.innerHTML = op.join("");
+  sel.value = climaLugar.propia ? "propia" : String(Math.max(0, CIUDADES.findIndex(c => c.nombre === climaLugar.nombre)));
+}
+function elegirLugar(l){ climaLugar = l; try { localStorage.setItem(CLIMA_GUARDADO, JSON.stringify(l)); } catch(e) {} llenarLugares(); clima = null; climaClave = ""; cargarClima(); }
+
+async function cargarClima(){
+  clearTimeout(climaTimer);
+  const l = climaLugar;
+  const q = new URLSearchParams({ latitude: l.lat, longitude: l.lon, timezone: "auto", forecast_days: 7,
+    current: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,is_day",
+    hourly: "temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset" });
+  try {
+    const r = await fetch(CLIMA_URL + "?" + q, { cache: "no-store", signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    if (l !== climaLugar) return;
+    clima = d; climaHora = Date.now(); climaClave = "";
+    pintarClima(); pintarRespuesta();
+    climaTimer = setTimeout(cargarClima, 30 * 60 * 1000);
+  } catch(e) {
+    if (!clima) $("clCuerpo").innerHTML = '<div class="vacio">No se pudo cargar el pronóstico. Se vuelve a intentar en un minuto.</div>';
+    climaTimer = setTimeout(cargarClima, 60 * 1000);
+  }
+}
+
+// Mejor momento para regar en las próximas 30 h: al amanecer (5–8 h) o al final de la tarde (16–18 h),
+// sin lluvia probable y con poco viento. Al amanecer se pierde menos agua por evaporación.
+function mejorHora(h, i0){
+  let mejor = null;
+  for (let i = i0; i < Math.min(h.time.length, i0 + 30); i++) {
+    const hr = horaDe(h.time[i]), man = hr >= 5 && hr <= 8, tar = hr >= 16 && hr <= 18;
+    if (!man && !tar) continue;
+    if ((h.precipitation_probability[i] ?? 0) >= 40 || h.wind_speed_10m[i] >= 20) continue;
+    const puntos = h.temperature_2m[i] + h.wind_speed_10m[i] * 0.5 + (man ? -3 : 0);
+    if (!mejor || puntos < mejor.puntos) mejor = { i, puntos, man };
+  }
+  return mejor;
+}
+
+function pintarClima(){
+  if (!clima) return;
+  const e = est, clave = e ? e.suelo + "|" + e.slim + "|" + e.temp + "|" + e.hr : "-";
+  if (clave === climaClave) return;
+  climaClave = clave;
+  const c = clima.current, h = clima.hourly, dd = clima.daily, l = climaLugar;
+  let i0 = h.time.findIndex(t => t.slice(0, 13) >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
+  const lluvia24 = h.precipitation.slice(i0, i0 + 24).reduce((a, b) => a + (b || 0), 0);
+  const prob24 = Math.max(0, ...h.precipitation_probability.slice(i0, i0 + 24).map(x => x ?? 0));
+  const et0 = dd.et0_fao_evapotranspiration[0] ?? 0;
+  const balance = dd.precipitation_sum.reduce((a, b) => a + (b || 0), 0) - dd.et0_fao_evapotranspiration.reduce((a, b) => a + (b || 0), 0);
+  const tiempo = tiempoDe(c.weather_code, c.is_day);
+  $("lugarHoy").textContent = "Hoy en " + (l.propia ? "tu zona" : l.nombre) + ": " + Math.round(c.temperature_2m) + " °C, " + tiempo.t.toLowerCase();
+
+  // Recomendación del día
+  const suelo = e && e.suelo != null && e.suelo >= 0 ? e.suelo : null, slim = e && e.slim != null ? e.slim : 30;
+  let titulo, texto;
+  if (lluvia24 >= Math.max(4, et0 * 0.8) && prob24 >= 55) {
+    titulo = "Hoy la lluvia puede regar por ti";
+    texto = "Se esperan " + mm(lluvia24) + " mm de lluvia en las próximas 24 horas (" + prob24 + " % de probabilidad), " + (lluvia24 >= et0 ? "más de" : "casi lo mismo que") + " lo que el cultivo pierde hoy. " +
+      (suelo != null && suelo < slim ? "El suelo ya está seco; si la lluvia se atrasa, el sistema regará solo." : "Puedes ahorrar el agua del tanque.");
+  } else if (suelo != null && suelo < slim) {
+    titulo = "Conviene regar hoy";
+    texto = "El suelo está al " + suelo + " % y la lluvia prevista (" + mm(lluvia24) + " mm) no repone los " + mm(et0) + " mm que pierde el cultivo hoy.";
+  } else if (lluvia24 >= 1) {
+    titulo = "La lluvia ayudará, pero no alcanza";
+    texto = "Se esperan " + mm(lluvia24) + " mm y hoy el cultivo pierde " + mm(et0) + " mm. El sistema regará solo si el suelo baja de " + slim + " %.";
+  } else if (suelo != null) {
+    titulo = "Hoy no hace falta regar todavía";
+    texto = "El suelo está al " + suelo + " %, sobre el límite de " + slim + " %. Sin lluvia a la vista, la humedad irá bajando y el sistema regará cuando haga falta.";
+  } else {
+    titulo = "Día seco: prepárate para regar";
+    texto = "No se espera lluvia y hoy el cultivo pierde " + mm(et0) + " mm de agua. Cuando lleguen datos del suelo, la recomendación usará la humedad real.";
+  }
+  consejo = { titulo, texto };
+
+  const mh = mejorHora(h, i0);
+  let mhTxt = "Sin buena hora", mhSub = "Lluvia o viento en las próximas horas";
+  if (mh) {
+    mhTxt = (fechaLocal(h.time[mh.i]).getTime() === fechaLocal(h.time[i0]).getTime() ? "Hoy " : "Mañana ") + horaDe(h.time[mh.i]) + ":00";
+    mhSub = mh.man ? "Se evapora menos y hay poco viento" : "Ya bajó el calor del día";
+  }
+
+  // Alertas para el campo
+  const alertas = [];
+  const tmax = dd.temperature_2m_max[0], racha = dd.wind_gusts_10m_max[0], vmax = dd.wind_speed_10m_max[0], uv = dd.uv_index_max[0];
+  if (tmax >= 35) alertas.push({ f: tmax >= 38, t: "Calor fuerte (máxima de " + Math.round(tmax) + " °C). No riegues entre 11:00 y 15:00: el agua se evapora antes de llegar a la raíz." });
+  if (racha >= 40 || vmax >= 30) alertas.push({ f: racha >= 60, t: "Viento fuerte, con ráfagas de " + Math.round(racha) + " km/h. Con aspersión el agua se desvía: prefiere goteo o riega temprano." });
+  const fuerte = dd.precipitation_sum.findIndex((x, k) => k <= 3 && x >= 20);
+  if (fuerte >= 0) alertas.push({ f: true, t: "Lluvia fuerte " + (fuerte === 0 ? "hoy" : fuerte === 1 ? "mañana" : "el " + DIAS[fechaLocal(dd.time[fuerte]).getDay()]) + " (" + mm(dd.precipitation_sum[fuerte]) + " mm). Revisa los drenajes y no fertilices antes: el agua lo lava." });
+  if (uv >= 8) alertas.push({ f: uv >= 11, t: "Sol muy fuerte (índice UV " + Math.round(uv) + "). Protege a quien trabaja en el campo entre 10:00 y 15:00." });
+
+  // Parcela frente a la zona
+  let compara = "";
+  if (e && e.temp != null && Number(e.temp) !== 0) {
+    const fila = (n, v, z, u) => { const d = v - z; return '<div class="cl-fila"><span>' + n + '</span><b>' + mm(v) + ' ' + u + '</b><em>La zona marca ' + Math.round(z) + ' ' + u + ': tu parcela está ' + mm(Math.abs(d)) + ' ' + u + (d >= 0 ? ' arriba' : ' abajo') + '.</em></div>'; };
+    compara = '<div class="cl-compara"><h3>Tu parcela según los sensores</h3>' + fila("Temperatura", Number(e.temp), c.temperature_2m, "°C") + (e.hr ? fila("Humedad del aire", Number(e.hr), c.relative_humidity_2m, "%") : "") + '</div>';
+  }
+
+  let horas = "";
+  for (let k = 0; k < 8; k++) {
+    const i = i0 + k * 3; if (i >= h.time.length) break;
+    const w = tiempoDe(h.weather_code[i], h.is_day[i]), p = h.precipitation_probability[i] ?? 0, esMejor = mh && i <= mh.i && mh.i < i + 3;
+    horas += '<div class="hora' + (esMejor ? ' mejor' : '') + '"><span class="h">' + (k === 0 ? "Ahora" : horaDe(h.time[i]) + ":00") + '</span>' + icono(w.i, w.sol) + '<b>' + Math.round(h.temperature_2m[i]) + '°</b><span class="p' + (p < 10 ? ' cero' : '') + '">' + p + ' % lluvia</span></div>';
+  }
+  const tMin = Math.min(...dd.temperature_2m_min), span = Math.max(1, Math.max(...dd.temperature_2m_max) - tMin);
+  const dias = dd.time.map((t, k) => {
+    const w = tiempoDe(dd.weather_code[k], 1), f = fechaLocal(t), a = (dd.temperature_2m_min[k] - tMin) / span * 100, b = (dd.temperature_2m_max[k] - tMin) / span * 100;
+    return '<div class="dia"><span class="d">' + (k === 0 ? "Hoy" : k === 1 ? "Mañana" : DIAS[f.getDay()] + " " + f.getDate()) + '</span>' + icono(w.i, w.sol) +
+      '<span class="rango" title="' + esc(w.t) + '"><i style="left:' + a.toFixed(0) + '%;right:' + (100 - b).toFixed(0) + '%"></i></span>' +
+      '<span class="t">' + Math.round(dd.temperature_2m_max[k]) + '° <span>/ ' + Math.round(dd.temperature_2m_min[k]) + '°</span></span>' +
+      '<span class="ll"><span>Lluvia <b>' + mm(dd.precipitation_sum[k] || 0) + ' mm</b> (' + (dd.precipitation_probability_max[k] ?? 0) + ' %)</span><span>Pierde ' + mm(dd.et0_fao_evapotranspiration[k] || 0) + ' mm</span></span></div>';
+  }).join("");
+
+  $("clCuerpo").innerHTML =
+    '<div class="clima-grid">' +
+      '<div class="cl-ahora">' +
+        '<div class="cl-ahora-top">' + icono(tiempo.i, tiempo.sol) + '<div><div class="cl-temp">' + Math.round(c.temperature_2m) + '<small>°C</small></div>' +
+        '<p class="cl-desc">' + esc(tiempo.t) + ', se siente como ' + Math.round(c.apparent_temperature) + ' °C.<br>Hoy entre ' + Math.round(dd.temperature_2m_min[0]) + ' y ' + Math.round(tmax) + ' °C.</p></div></div>' +
+        '<dl class="cl-datos">' +
+          '<div>' + icono("i-aire") + '<span><dt>Humedad del aire</dt><dd>' + c.relative_humidity_2m + ' %</dd></span></div>' +
+          '<div>' + icono("i-viento") + '<span><dt>Viento del ' + rumbo(c.wind_direction_10m) + '</dt><dd>' + Math.round(c.wind_speed_10m) + ' km/h</dd></span></div>' +
+          '<div>' + icono("i-lluvia") + '<span><dt>Lluvia hoy (' + (dd.precipitation_probability_max[0] ?? 0) + ' %)</dt><dd>' + mm(dd.precipitation_sum[0] || 0) + ' mm</dd></span></div>' +
+          '<div>' + icono("i-sol", true) + '<span><dt>Sol</dt><dd>UV ' + Math.round(uv) + ', ' + nivelUV(uv) + '</dd></span></div>' +
+          '<div>' + icono("i-amanecer") + '<span><dt>Amanece y oscurece</dt><dd>' + dd.sunrise[0].slice(11, 16) + ' y ' + dd.sunset[0].slice(11, 16) + '</dd></span></div>' +
+          '<div>' + icono("i-evapora") + '<span><dt>Evaporación hoy</dt><dd>' + mm(et0) + ' mm</dd></span></div>' +
+        '</dl>' + compara +
+      '</div>' +
+      '<div class="cl-claves">' +
+        '<div class="clave destaca"><span class="k">Mejor hora para regar</span><span class="v">' + mhTxt + '</span><span class="n">' + mhSub + '</span></div>' +
+        '<div class="clave"><span class="k">Agua que pierde el cultivo hoy</span><span class="v">' + mm(et0) + ' L/m²</span><span class="n">Evaporación de referencia, método FAO-56</span></div>' +
+        '<div class="clave"><span class="k">Lluvia en las próximas 24 h</span><span class="v">' + mm(lluvia24) + ' mm</span><span class="n">Probabilidad máxima de ' + prob24 + ' %</span></div>' +
+        '<div class="clave"><span class="k">Agua a reponer esta semana</span><span class="v">' + (balance < 0 ? entero(-balance) + ' L/m²' : 'Nada') + '</span><span class="n">' + (balance < 0 ? entero(-balance * 100) + ' litros por cada 100 m² de cultivo' : 'La lluvia cubre lo que se evapora') + '</span></div>' +
+        (alertas.length ? '<ul class="alertas">' + alertas.map(a => '<li' + (a.f ? ' class="fuerte"' : '') + '>' + icono("i-alerta") + '<span>' + esc(a.t) + '</span></li>').join("") + '</ul>' : '') +
+      '</div>' +
+    '</div>' +
+    '<h3 class="cl-sub">Próximas 24 horas <small>' + (mh ? 'En verde, la mejor hora para regar' : 'Temperatura y probabilidad de lluvia') + '</small></h3>' +
+    '<div class="horas">' + horas + '</div>' +
+    '<h3 class="cl-sub">Próximos 7 días <small>Lluvia esperada y agua que pierde el cultivo cada día</small></h3>' +
+    '<div class="dias">' + dias + '</div>' +
+    '<p class="cl-pie">Pronóstico para ' + esc(l.nombre) + ', actualizado a las ' + hhmm(climaHora) + '. 1 mm de lluvia o de evaporación equivale a 1 litro de agua por metro cuadrado.</p>';
+}
+
+(function iniciar(){
+  let g = null; try { g = JSON.parse(localStorage.getItem(CLIMA_GUARDADO)); } catch(e) {}
+  climaLugar = g && isFinite(g.lat) && isFinite(g.lon) ? g : CIUDADES[0];
+  llenarLugares();
+  $("clLugar").addEventListener("change", ev => { if (ev.target.value !== "propia") elegirLugar(CIUDADES[+ev.target.value]); });
+  $("clMiUbicacion").addEventListener("click", () => {
+    if (!navigator.geolocation) { toast("Este navegador no comparte la ubicación"); return; }
+    toast("Buscando tu ubicación…");
+    navigator.geolocation.getCurrentPosition(pos => {
+      const p = { lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4) }, c = cercana(p), km = distanciaKm(p, c);
+      elegirLugar({ nombre: km < 25 ? "Mi ubicación (cerca de " + c.nombre.replace(/ \(.*\)/, "") + ")" : "Mi ubicación", lat: p.lat, lon: p.lon, propia: true });
+    }, () => toast("No se pudo obtener tu ubicación. Elige un lugar de la lista."), { timeout: 12000, maximumAge: 600000 });
+  });
+  cargarClima();
+  setInterval(pintarConexion, 5000);
+  const s = leerSesion();
+  if (typeof mqtt !== "undefined" && s && s.u && s.p) iniciarSesion(s.u, s.p, true, true); else entrarVisitante();
+})();
+</script>
+</body>
+</html>
