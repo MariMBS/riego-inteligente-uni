@@ -830,8 +830,7 @@ function pintarRespuesta(){
   if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
   else if (espOnline === false || (estGuardado && espOnline !== true)) { estado = "desconectado"; t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Ves la última lectura que guardó y el pronóstico de hoy."; }
   else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad";
-    x = e.suc ? "El sensor detectó una fuga o rotura en la tubería. La bomba se apagó y el motor de succión está regresando el agua al tanque para no desperdiciarla. Cuando repares la tubería, el riego sigue solo."
-              : "El sensor detectó una fuga o rotura en la tubería y la bomba se apagó para no perder agua. Repárala: cuando el sensor vuelva a la normalidad, el riego sigue solo."; }
+    x = "El sensor detectó una fuga o rotura en la tubería. La bomba se apagó y el motor de succión está regresando el agua al tanque para no desperdiciarla. Cuando repares la tubería, el riego sigue solo."; }
   else if (!e.agua) { estado = "tanque"; aviso = "Tanque sin agua"; t = "Riego detenido: el tanque está vacío"; x = "La bomba se apagó para no trabajar en seco" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta el agua)" : "") + ". Llena el tanque y el riego sigue solo."; }
   else if (e.modo === "paro") { estado = "paro"; t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
   else if (e.r1 || e.r2) { estado = "regando"; t = "Regando ahora"; x = motivoRiego(e); }
@@ -842,7 +841,7 @@ function pintarRespuesta(){
   $("respuestaTexto").textContent = x;
   $("hoy").dataset.estado = estado;
   $("avisoTexto").textContent = aviso || "Alerta";
-  const escena = { normal: "el cultivo y el suelo, sin riego en este momento", regando: "el aspersor está regando el cultivo", falla: est && est.suc ? "la tubería está rota; la bomba está apagada y el motor de succión regresa el agua al tanque" : "la tubería está rota y pierde agua; la bomba está apagada",
+  const escena = { normal: "el cultivo y el suelo, sin riego en este momento", regando: "el aspersor está regando el cultivo", falla: "la tubería está rota; la bomba está apagada y el motor de succión regresa el agua al tanque",
     tanque: "el tanque está vacío y la bomba está apagada", paro: "la bomba está en pausa por un operador", desconectado: "sin datos en vivo del sistema" };
   $("escenaDesc").textContent = "Ilustración de la parcela: " + escena[estado];
   // El aviso también se ve en la pestaña del navegador y en la barra del teléfono
@@ -881,8 +880,9 @@ function pintar(e){
   const on = (id, v, txtOn) => { const el = $(id); el.textContent = v ? txtOn : "Apagado"; el.style.color = v ? "var(--agua)" : "var(--tenue)"; };
   on("sR1", e.r1, "Regando"); on("sR2", e.r2, "Regando");
   const l = $("sLdr"); l.textContent = e.ldr ? "Activa" : "Normal"; l.style.color = e.ldr ? "var(--rojo)" : "var(--hoja)";
-  const su = $("sSuc"); su.textContent = e.suc === undefined ? "–" : e.suc ? "Succionando" : "Apagado"; su.style.color = e.suc ? "var(--agua)" : "var(--tenue)";
-  $("escena").dataset.succion = e.suc ? "1" : "0";
+  // El motor de succión trabaja junto con la alarma de la tubería
+  const su = $("sSuc"); su.textContent = e.ldr ? "Succionando" : "Apagado"; su.style.color = e.ldr ? "var(--agua)" : "var(--tenue)";
+  $("escena").dataset.succion = e.ldr ? "1" : "0";
   $("tileSalidas").classList.toggle("alerta", !!e.ldr);
   $("tileTanque").classList.toggle("alerta", !e.agua);
   pintarRiego24();
@@ -1212,7 +1212,7 @@ function pintarClima(){
 function iniciarDemo(fijo){
   const base = { modo: "auto", suelo: 26, temp: 33.4, hr: 58, dist: 12, nivel: 70, up: 0, agua: true, ldr: false, r1: true, r2: false, manual: false, temporal: 0, prog: false,
     tlim: 34, slim: 30, h1: "06:00", d1: 10, a1: true, h2: "17:00", d2: 10, a2: false };
-  const casos = { regando: {}, falla: { ldr: true, r1: false, suc: true }, tanque: { agua: false, nivel: 0, dist: 34, r1: false }, paro: { modo: "paro", r1: false }, normal: { suelo: 52, r1: false } };
+  const casos = { regando: {}, falla: { ldr: true, r1: false }, tanque: { agua: false, nivel: 0, dist: 34, r1: false }, paro: { modo: "paro", r1: false }, normal: { suelo: 52, r1: false } };
   const orden = Object.keys(casos); let k = 0;
   demo = true; espOnline = true; estGuardado = false;
   const paso = () => { estRecibido = Date.now(); climaClave = ""; pintar(Object.assign({}, base, casos[casos[fijo] ? fijo : orden[k++ % orden.length]])); };
