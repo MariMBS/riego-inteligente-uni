@@ -73,12 +73,32 @@
   .operador-pill { padding: 0.375rem 0.75rem; border-radius: 999px; background: var(--sol-clara); color: #74440a; font-size: .9rem; font-weight: 600; }
 
   /* ---------- Portada: la respuesta del día ---------- */
-  .portada { background: var(--uni); color: #fff; }
-  .portada .wrap { display: grid; gap: 2rem; padding-block: clamp(2rem, 5vw, 3.75rem); }
+  .portada { --fondo-hero: var(--uni); background: var(--fondo-hero); color: #fff; transition: background-color .4s; }
+  .portada[data-estado="regando"] { --fondo-hero: #0a5f98; }
+  .portada[data-estado="falla"], .portada[data-estado="tanque"] { --fondo-hero: #a3201a; }
+  .portada[data-estado="paro"] { --fondo-hero: #8a520c; }
+  .portada[data-estado="desconectado"] { --fondo-hero: #3c4a5c; }
+  .portada .wrap { display: grid; gap: 1.25rem 2rem; padding-block: clamp(1.5rem, 3.2vw, 2.5rem) clamp(1.25rem, 2.5vw, 2rem); }
+  .aviso-falla { display: none; align-items: center; gap: 0.5rem; width: fit-content; margin-bottom: 0.625rem; padding: 0.375rem 0.875rem; border-radius: 999px; background: #fff; color: #a3201a; font-size: 1.05rem; font-weight: 700; }
+  .portada[data-estado="falla"] .aviso-falla, .portada[data-estado="tanque"] .aviso-falla { display: inline-flex; }
+  .aviso-falla .ico { width: 1.35rem; height: 1.35rem; stroke-width: 2.2; animation: latido 1.1s ease-in-out infinite; }
+  @keyframes latido { 50% { transform: scale(1.25); } }
+  .hoy-clima { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid #ffffff2e; border-radius: var(--r); background: #ffffff2e; }
+  .hc { display: grid; align-content: start; gap: 0.125rem; min-width: 0; padding: 0.75rem 0.875rem; background: #0a183066; }
+  .hc .k { color: #c9d7ee; font-size: .88rem; }
+  .hc .v { display: flex; align-items: center; gap: 0.375rem; font-family: var(--cifra); font-size: 1.85rem; font-weight: 700; line-height: 1.05; white-space: nowrap; }
+  .hc .v .ico { width: 1.6rem; height: 1.6rem; stroke-width: 1.6; color: #fff; }
+  .hc .v .ico.sol { color: #ffc24d !important; }
+  .hc .n { color: #dbe5f5; font-size: .85rem; line-height: 1.3; }
+  .hc.mejor { background: #2f8a3e; }
+  .hc.mejor .k, .hc.mejor .n { color: #e4f3e6; }
+  .hc.cargando { grid-column: 1 / -1; }
+  .hoy-clima-pie { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin-top: -0.5rem; color: #c9d7ee; font-size: .88rem; }
+  .hoy-clima-pie a { color: #fff; font-weight: 600; text-underline-offset: 0.2rem; }
   .lugar { color: #b9cbe8; font-size: 1.05rem; font-weight: 500; }
-  #respuesta { margin-top: 0.5rem; font-family: var(--cifra); font-size: clamp(2.9rem, 7vw, 5.4rem); font-weight: 700; line-height: .98; letter-spacing: -.01em; }
-  #respuestaTexto { max-width: 46ch; margin-top: 1rem; color: #dbe5f5; font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
-  .estado-linea { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+  #respuesta { margin-top: 0.375rem; font-family: var(--cifra); font-size: clamp(2.6rem, 5.6vw, 4.5rem); font-weight: 700; line-height: .98; letter-spacing: -.01em; }
+  #respuestaTexto { max-width: 48ch; margin-top: 0.75rem; color: #dbe5f5; font-size: clamp(1.1rem, 1.6vw, 1.3rem); }
+  .estado-linea { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.125rem; }
   .pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4375rem 0.75rem; border-radius: 999px; background: #ffffff17; color: #e9f0fa; font-size: .95rem; }
   .pill i { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: #9fb3cf; }
   .pill.ok i { background: #5fdc8e; }
@@ -86,12 +106,12 @@
   .pill.espera i { background: #f3c35f; }
 
   .sonda { display: flex; align-items: flex-end; gap: 1.5rem; }
-  .columna { position: relative; width: 6.5rem; height: 17rem; flex: none; overflow: hidden; border: 3px solid #ffffff40; border-radius: 1.25rem 1.25rem 2rem 2rem;
+  .columna { position: relative; width: 5.25rem; height: 12.5rem; flex: none; overflow: hidden; border: 3px solid #ffffff40; border-radius: 1.25rem 1.25rem 2rem 2rem;
     background: radial-gradient(circle at 30% 40%, #ffffff14 0 2px, transparent 3px) 0 0 / 22px 26px, radial-gradient(circle at 70% 70%, #0000001f 0 2px, transparent 3px) 0 0 / 30px 34px, linear-gradient(180deg, #8d6440 0%, #6b4424 100%); }
   .columna .pasto { position: absolute; inset: 0 0 auto; height: 1.25rem; background: #3f9a4b; }
   .columna .agua { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, #4fb4ec 0%, #0e7cc2 100%); opacity: .88; transition: height .9s ease; }
   .columna .limite { position: absolute; left: -3px; right: -3px; height: 0; border-top: 3px dashed #ffd27a; transition: bottom .9s ease; }
-  .sonda-dato .valor { font-family: var(--cifra); font-size: clamp(5rem, 11vw, 7.5rem); font-weight: 700; line-height: .85; }
+  .sonda-dato .valor { font-family: var(--cifra); font-size: clamp(4.5rem, 8.5vw, 6.25rem); font-weight: 700; line-height: .85; }
   .sonda-dato .valor small { font-size: .4em; font-weight: 600; color: #b9cbe8; }
   .sonda-dato p { margin-top: 0.625rem; color: #dbe5f5; font-size: 1.05rem; }
   .sonda-dato .lim { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: #ffd27a; font-size: .98rem; font-weight: 600; }
@@ -113,6 +133,7 @@
   .sensor .v small { font-size: .45em; color: var(--tinta-2); font-weight: 600; }
   .sensor .n { color: var(--tinta-2); font-size: .95rem; }
   .sensor .tag { justify-self: start; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: .88rem; font-weight: 600; background: var(--fondo); color: var(--tinta-2); }
+  .sensor.alerta { border-color: var(--rojo); background: var(--rojo-claro); }
   .tag.bien { background: var(--hoja-clara); color: #1f6130; }
   .tag.aviso { background: var(--sol-clara); color: #74440a; }
   .tag.mal { background: var(--rojo-claro); color: #8a1c13; }
@@ -252,6 +273,7 @@
     .dia { grid-template-columns: 6rem 2.25rem minmax(0, 1fr) 6.5rem minmax(0, 15rem); }
     .dia .ll { grid-column: auto; justify-content: flex-end; }
     .pasos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .hoy-clima { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .paso { grid-template-columns: 1fr; }
   }
   @media (min-width: 980px) {
@@ -274,19 +296,26 @@
     .marca-texto b { font-size: 1.12rem; }
     .marca-texto small { font-size: .82rem; }
     .acceso .btn { min-height: 2.5rem; padding: 0.375rem 0.75rem; font-size: .9rem; }
-    .portada .wrap { gap: 1rem; padding-block: 1.125rem 1.375rem; }
+    .portada .wrap { gap: 0.875rem; padding-block: 1rem 1.125rem; }
     .lugar { font-size: .9rem; }
     #respuesta { margin-top: 0.25rem; font-size: 2.35rem; }
     #respuestaTexto { margin-top: 0.5rem; font-size: 1rem; }
     .estado-linea { gap: 0.375rem; margin-top: 0.875rem; }
     .pill { padding: 0.25rem 0.625rem; font-size: .8rem; gap: 0.375rem; }
     .pill i { width: 0.5rem; height: 0.5rem; }
-    .sonda { gap: 1rem; align-items: center; }
-    .columna { width: 3.5rem; height: 7.5rem; border-width: 2px; border-radius: 0.875rem 0.875rem 1.25rem 1.25rem; }
+    .sonda { gap: 0.875rem; align-items: center; }
+    .columna { width: 2.75rem; height: 5.75rem; border-width: 2px; border-radius: 0.75rem 0.75rem 1rem 1rem; }
     .columna .pasto { height: 0.75rem; }
-    .sonda-dato .valor { font-size: 3.75rem; }
+    .sonda-dato .valor { font-size: 3.1rem; }
     .sonda-dato p { margin-top: 0.25rem; font-size: .9rem; }
     .sonda-dato .lim { margin-top: 0.25rem; font-size: .85rem; }
+    .hc { padding: 0.5rem 0.625rem; }
+    .hc .k { font-size: .78rem; }
+    .hc .v { font-size: 1.4rem; }
+    .hc .v .ico { width: 1.25rem; height: 1.25rem; }
+    .hc .n { font-size: .75rem; }
+    .hoy-clima-pie { margin-top: -0.25rem; font-size: .8rem; }
+    .aviso-falla { font-size: .95rem; margin-bottom: 0.375rem; }
     .cl-claves { grid-template-columns: 1fr 1fr; }
     .clave .v { font-size: 2rem; }
     .clave { padding: 0.875rem 1rem; }
@@ -363,6 +392,7 @@
   <div class="wrap">
     <div>
       <p class="lugar" id="lugarHoy">Hoy en la parcela</p>
+      <p class="aviso-falla" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alerta"/></svg><span id="avisoTexto">Alerta</span></p>
       <h1 id="respuesta">Conectando con el sistema…</h1>
       <p id="respuestaTexto">En unos segundos verás si el cultivo necesita agua.</p>
       <div class="estado-linea">
@@ -379,6 +409,8 @@
         <span class="lim" id="vLimite">Riega bajo 30 %</span>
       </figcaption>
     </figure>
+    <div class="hoy-clima" id="hoyClima" aria-label="Clima de hoy"><div class="hc cargando"><span class="n">Cargando el clima de la zona…</span></div></div>
+    <p class="hoy-clima-pie"><span id="hoyClimaLugar">Pronóstico de la zona</span><a href="#clima">Ver pronóstico de 7 días y recomendaciones</a></p>
   </div>
 </section>
 
@@ -399,12 +431,12 @@
         <span class="v num" id="vHr">–<small>%</small></span>
         <span class="n">Sensor DHT11</span>
       </div>
-      <div class="sensor ancho">
+      <div class="sensor ancho" id="tileTanque">
         <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-tanque"/></svg>Tanque de agua</span>
         <div class="fila-v"><span class="tanque-mini" aria-hidden="true"><i id="tqNivel" style="height:0"></i></span><span class="v num" id="vNivel">–<small>%</small></span></div>
         <span class="tag" id="tTanque">–</span>
       </div>
-      <div class="sensor ancho" style="--c:var(--uni)">
+      <div class="sensor ancho" id="tileSalidas" style="--c:var(--uni)">
         <span class="k"><svg class="ico" aria-hidden="true"><use href="#i-bomba"/></svg>Salidas</span>
         <div class="salida"><span>Riego por humedad</span><b id="sR1">–</b></div>
         <div class="salida"><span>Riego por temperatura</span><b id="sR2">–</b></div>
@@ -674,18 +706,20 @@ function motivoRiego(e){
 
 function pintarRespuesta(){
   const e = est;
-  let t, x;
+  let t, x, estado = "normal", aviso = "";
   if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
-  else if (espOnline === false || (estGuardado && espOnline !== true)) { t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Abajo ves la última lectura que guardó y el pronóstico de hoy."; }
-  else if (e.modo === "paro") { t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
-  else if (e.ldr) { t = "Riego detenido por seguridad"; x = "El sensor de la tubería detectó una posible fuga o rotura. Revisa la línea antes de volver a regar."; }
-  else if (!e.agua) { t = "El tanque está vacío"; x = "La bomba no puede encender hasta que el tanque tenga agua" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta la superficie)." : "."); }
-  else if (e.r1 || e.r2) { t = "Regando ahora"; x = motivoRiego(e); }
+  else if (espOnline === false || (estGuardado && espOnline !== true)) { estado = "desconectado"; t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Ves la última lectura que guardó y el pronóstico de hoy."; }
+  else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad"; x = "El sensor de la tubería detectó una posible fuga o rotura. La bomba quedó apagada: revisa la línea antes de volver a regar."; }
+  else if (!e.agua) { estado = "tanque"; aviso = "Tanque sin agua"; t = "Riego detenido: el tanque está vacío"; x = "La bomba no enciende hasta que el tanque tenga agua" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta la superficie)." : "."); }
+  else if (e.modo === "paro") { estado = "paro"; t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
+  else if (e.r1 || e.r2) { estado = "regando"; t = "Regando ahora"; x = motivoRiego(e); }
   else if (consejo) { t = consejo.titulo; x = consejo.texto; }
   else if (e.suelo == null || e.suelo < 0) { t = "Sin datos del suelo"; x = "No llegan lecturas por radio desde la parcela. Revisa el transmisor y el receptor."; }
   else { t = "El suelo tiene buena humedad"; x = "Está al " + e.suelo + " %, sobre el límite de " + e.slim + " %."; }
   $("respuesta").textContent = t;
   $("respuestaTexto").textContent = x;
+  $("hoy").dataset.estado = estado;
+  $("avisoTexto").textContent = aviso || "Alerta";
 }
 
 function pintar(e){
@@ -712,6 +746,8 @@ function pintar(e){
   const on = (id, v, txtOn) => { const el = $(id); el.textContent = v ? txtOn : "Apagado"; el.style.color = v ? "var(--agua)" : "var(--tenue)"; };
   on("sR1", e.r1, "Regando"); on("sR2", e.r2, "Regando");
   const l = $("sLdr"); l.textContent = e.ldr ? "Activa" : "Normal"; l.style.color = e.ldr ? "var(--rojo)" : "var(--hoja)";
+  $("tileSalidas").classList.toggle("alerta", !!e.ldr);
+  $("tileTanque").classList.toggle("alerta", !e.agua);
 
   // Control
   document.querySelectorAll(".modos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === e.modo)));
@@ -932,7 +968,8 @@ function pintarClima(){
   const et0 = dd.et0_fao_evapotranspiration[0] ?? 0;
   const balance = dd.precipitation_sum.reduce((a, b) => a + (b || 0), 0) - dd.et0_fao_evapotranspiration.reduce((a, b) => a + (b || 0), 0);
   const tiempo = tiempoDe(c.weather_code, c.is_day);
-  $("lugarHoy").textContent = "Hoy en " + (l.propia ? "tu zona" : l.nombre) + ": " + Math.round(c.temperature_2m) + " °C, " + tiempo.t.toLowerCase();
+  const fechaHoy = new Date().toLocaleDateString("es-NI", { weekday: "long", day: "numeric", month: "long" });
+  $("lugarHoy").textContent = "Hoy en " + (l.propia ? "tu zona" : l.nombre.replace(/ \(.*\)/, "")) + ", " + fechaHoy;
 
   // Recomendación del día
   const suelo = e && e.suelo != null && e.suelo >= 0 ? e.suelo : null, slim = e && e.slim != null ? e.slim : 30;
@@ -973,6 +1010,17 @@ function pintarClima(){
   if (uv >= 8) alertas.push({ f: uv >= 11, t: "Sol muy fuerte (índice UV " + Math.round(uv) + "). Protege a quien trabaja en el campo entre 10:00 y 15:00." });
 
   // Parcela frente a la zona
+  // Franja compacta de clima en la portada (visible apenas abre la página)
+  const hc = (k, v, n, clase) => '<div class="hc' + (clase || '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span><span class="n">' + n + '</span></div>';
+  const mhDia = mh ? (fechaLocal(h.time[mh.i]).getTime() === fechaLocal(h.time[i0]).getTime() ? "hoy" : "mañana") : "";
+  $("hoyClima").innerHTML =
+    hc("Ahora", icono(tiempo.i, tiempo.sol) + Math.round(c.temperature_2m) + "°", esc(tiempo.t)) +
+    hc("Hoy", Math.round(tmax) + "° / " + Math.round(dd.temperature_2m_min[0]) + "°", "máxima y mínima") +
+    hc("Lluvia hoy", mm(dd.precipitation_sum[0] || 0) + " mm", "probabilidad " + (dd.precipitation_probability_max[0] ?? 0) + " %") +
+    hc("Viento", Math.round(c.wind_speed_10m) + " km/h", "del " + rumbo(c.wind_direction_10m)) +
+    hc("Mejor hora", mh ? horaDe(h.time[mh.i]) + ":00" : "Ninguna", mh ? "para regar " + mhDia : "hay lluvia o viento", " mejor") +
+    hc("El cultivo pierde", mm(et0) + " L/m²", "de agua hoy");
+  $("hoyClimaLugar").textContent = "Pronóstico para " + l.nombre + ", actualizado a las " + hhmm(climaHora);
   let compara = "";
   if (e && e.temp != null && Number(e.temp) !== 0) {
     const fila = (n, v, z, u) => { const d = v - z; return '<div class="cl-fila"><span>' + n + '</span><b>' + mm(v) + ' ' + u + '</b><em>La zona marca ' + Math.round(z) + ' ' + u + ': tu parcela está ' + mm(Math.abs(d)) + ' ' + u + (d >= 0 ? ' arriba' : ' abajo') + '.</em></div>'; };
