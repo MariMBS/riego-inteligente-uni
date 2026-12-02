@@ -105,17 +105,67 @@
   .pill.mal i { background: #ff8a7a; }
   .pill.espera i { background: #f3c35f; }
 
-  .sonda { display: flex; align-items: flex-end; gap: 1.5rem; }
-  .columna { position: relative; width: 5.25rem; height: 12.5rem; flex: none; overflow: hidden; border: 3px solid #ffffff40; border-radius: 1.25rem 1.25rem 2rem 2rem;
-    background: radial-gradient(circle at 30% 40%, #ffffff14 0 2px, transparent 3px) 0 0 / 22px 26px, radial-gradient(circle at 70% 70%, #0000001f 0 2px, transparent 3px) 0 0 / 30px 34px, linear-gradient(180deg, #8d6440 0%, #6b4424 100%); }
-  .columna .pasto { position: absolute; inset: 0 0 auto; height: 1.25rem; background: #3f9a4b; }
-  .columna .agua { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, #4fb4ec 0%, #0e7cc2 100%); opacity: .88; transition: height .9s ease; }
-  .columna .limite { position: absolute; left: -3px; right: -3px; height: 0; border-top: 3px dashed #ffd27a; transition: bottom .9s ease; }
-  .sonda-dato .valor { font-family: var(--cifra); font-size: clamp(4.5rem, 8.5vw, 6.25rem); font-weight: 700; line-height: .85; }
-  .sonda-dato .valor small { font-size: .4em; font-weight: 600; color: #b9cbe8; }
-  .sonda-dato p { margin-top: 0.625rem; color: #dbe5f5; font-size: 1.05rem; }
-  .sonda-dato .lim { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: #ffd27a; font-size: .98rem; font-weight: 600; }
-  .sonda-dato .lim::before { content: ""; width: 1.5rem; border-top: 3px dashed #ffd27a; }
+  /* Escena animada de la parcela: cambia según lo que está pasando */
+  .escena { position: relative; width: 100%; margin: 0; container-type: inline-size; }
+  .escena svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .escena .solo { display: none; }
+  .portada[data-estado="regando"] .escena .s-regando,
+  .portada[data-estado="falla"] .escena .s-falla,
+  .portada[data-estado="tanque"] .escena .s-tanque,
+  .portada[data-estado="paro"] .escena .s-paro,
+  .portada[data-estado="desconectado"] .escena .s-desc,
+  .escena[data-cielo="sol"] .c-sol, .escena[data-cielo="luna"] .c-luna,
+  .escena[data-cielo="nube"] .c-nube, .escena[data-cielo="lluvia"] .c-nube, .escena[data-cielo="lluvia"] .c-lluvia { display: inline; }
+  .portada[data-estado="falla"] .escena .s-sano { display: none; }
+  .escena .tubo { fill: none; stroke: #d5dee8; stroke-width: 8; stroke-linecap: round; }
+  .escena .flujo { fill: none; stroke: #7fd2ff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 9; animation: fluir .7s linear infinite; }
+  .escena .hoja { fill: #57b865; transition: fill .8s; }
+  .escena[data-suelo="seco"] .hoja { fill: #c9b04e; }
+  .escena .planta { transform-box: fill-box; transform-origin: 50% 100%; animation: mecer 4.5s ease-in-out infinite; }
+  .escena[data-suelo="seco"] .planta { animation-name: mecerSeco; }
+  .escena .rayos { transform-box: view-box; transform-origin: 250px 36px; animation: girar 40s linear infinite; }
+  .escena .rotor { transform-box: view-box; transform-origin: 106px 136px; }
+  .escena .cabeza { transform-box: view-box; transform-origin: 400px 72px; }
+  .escena .rocio { transform-box: view-box; transform-origin: 402px 62px; animation: barrer 2.4s ease-in-out infinite; }
+  .escena .rocio path, .escena .chorro path { fill: none; stroke: #a9e3ff; stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 2 7; animation: fluir .5s linear infinite; }
+  .escena .chorro path { stroke: #bfeaff; stroke-width: 4.5; stroke-dasharray: 6 5; animation-duration: .3s; }
+  .escena .ping { fill: none; stroke: #fff; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: ping 1.2s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
+  .escena .gota { fill: #a9e3ff; animation: caer 1.1s linear infinite; }
+  .escena .humedad, .escena .limite, .escena .tq-agua { transition: transform 1s ease; }
+  .escena .tramo { transform-box: view-box; transform-origin: 119px 144px; transition: transform .4s; }
+  .escena .charco { transform-box: fill-box; transform-origin: center; animation: charco 1.6s ease-in-out infinite; }
+  .escena .onda { fill: none; stroke: #cfe3ff; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 300px 114px; animation: onda 2.4s ease-out infinite; }
+  .escena .estrella { fill: #fff; animation: titilar 3s ease-in-out infinite; }
+  .escena .vacio-txt { fill: #fff; font: 700 15px var(--letra); }
+  .portada[data-estado="regando"] .escena .rotor { animation: girar .6s linear infinite; }
+  .portada[data-estado="regando"] .escena .cabeza { animation: cabeceo 2.4s ease-in-out infinite; }
+  .portada[data-estado="regando"] .escena .ola { animation: ola 1.6s linear infinite; }
+  .portada[data-estado="falla"] .escena .tramo { transform: rotate(-9deg); }
+  .portada[data-estado="tanque"] .escena .tanque-borde { stroke: #fff; stroke-width: 4; animation: parpadeo 1s ease-in-out infinite; }
+  .portada[data-estado="tanque"] .escena .vacio-txt { animation: parpadeo 1s ease-in-out infinite; }
+  .portada[data-estado="desconectado"] .escena svg { filter: grayscale(.85); opacity: .75; }
+  .portada[data-estado="desconectado"] .escena * { animation-play-state: paused; }
+  .portada[data-estado="desconectado"] .escena .onda { display: none; }
+  @keyframes fluir { to { stroke-dashoffset: -14; } }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @keyframes mecer { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+  @keyframes mecerSeco { 0%, 100% { transform: rotate(-1deg) scaleY(.9); } 50% { transform: rotate(1deg) scaleY(.9); } }
+  @keyframes barrer { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+  @keyframes cabeceo { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+  @keyframes caer { 0% { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+  @keyframes ola { to { transform: translateX(-40px); } }
+  @keyframes charco { 50% { transform: scaleX(1.3); } }
+  @keyframes onda { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+  @keyframes parpadeo { 50% { opacity: .2; } }
+  @keyframes titilar { 50% { opacity: .3; } }
+  /* Dato de humedad sobre la tierra de la escena */
+  .escena-dato { position: absolute; left: 3.5%; bottom: 5%; display: flex; align-items: center; gap: 2.5cqw; color: #fff; text-shadow: 0 1px 4px #00000073; pointer-events: none; }
+  .escena-dato .valor { font-family: var(--cifra); font-size: 12cqw; font-weight: 700; line-height: .8; }
+  .escena-dato .valor small { font-size: .42em; font-weight: 600; color: #f1e6da; }
+  .escena-dato p { color: #f6efe6; font-size: clamp(.72rem, 2.6cqw, .98rem); line-height: 1.25; }
+  .escena-dato .lim { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.125rem; color: #ffd27a; font-weight: 600; }
+  .escena-dato .lim::before { content: ""; width: 1.1em; border-top: 2px dashed #ffd27a; }
 
   /* ---------- Secciones ---------- */
   main { display: grid; gap: 2.5rem; padding-block: 2.25rem 3rem; }
@@ -150,32 +200,14 @@
   .cl-cab .bajada { color: var(--tinta-2); margin-right: auto; }
   .cl-lugar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .cl-lugar select { min-height: 3rem; padding: 0.375rem 0.75rem; border: 1px solid #b7c4d2; border-radius: var(--r-chico); background: #fff; }
-  .clima-grid { display: grid; gap: 1rem; }
-  .cl-ahora { display: grid; align-content: start; gap: 1.25rem; padding: 1.5rem; border-radius: var(--r); background: var(--agua-clara); }
-  .cl-ahora-top { display: flex; align-items: center; gap: 1.125rem; }
-  .cl-ahora-top .ico { width: 4.5rem; height: 4.5rem; stroke-width: 1.3; color: var(--agua); }
   .ico.sol { color: var(--sol) !important; }
-  .cl-temp { font-family: var(--cifra); font-size: 4.5rem; font-weight: 700; line-height: .9; }
-  .cl-temp small { font-size: .4em; color: var(--tinta-2); }
-  .cl-desc { color: var(--tinta-2); }
-  .cl-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin: 0; }
-  .cl-datos div { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--r-chico); background: #ffffffc7; }
-  .cl-datos .ico { width: 1.4rem; height: 1.4rem; color: var(--agua); }
-  .cl-datos dt { color: var(--tenue); font-size: .85rem; line-height: 1.2; }
-  .cl-datos dd { margin: 0; font-weight: 600; font-size: 1.05rem; }
-  .cl-compara { display: grid; gap: 0.375rem; padding-top: 1rem; border-top: 1px solid #b9d9ec; }
-  .cl-compara h3 { font-size: 1rem; }
-  .cl-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: baseline; }
-  .cl-fila span { color: var(--tinta-2); }
-  .cl-fila em { grid-column: 1 / -1; color: var(--tenue); font-size: .88rem; font-style: normal; }
-
   .cl-claves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-content: start; }
   .clave { display: grid; gap: 0.125rem; padding: 1.125rem 1.25rem; border: 1px solid var(--linea); border-radius: var(--r); background: var(--blanco); }
   .clave .k { color: var(--tinta-2); font-size: .95rem; font-weight: 600; }
   .clave .v { font-family: var(--cifra); font-size: 2.4rem; font-weight: 700; line-height: 1.05; }
   .clave .n { color: var(--tinta-2); font-size: .92rem; }
   .clave.destaca { border-color: var(--hoja); background: var(--hoja-clara); }
-  .alertas { grid-column: 1 / -1; display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .alertas { display: grid; gap: 0.5rem; margin: 0.875rem 0 0; padding: 0; list-style: none; }
   .alertas li { display: flex; gap: 0.625rem; align-items: flex-start; padding: 0.75rem 1rem; border-radius: var(--r-chico); background: var(--sol-clara); color: #4d2f08; }
   .alertas li.fuerte { background: var(--rojo-claro); color: #6e1610; }
   .alertas .ico { margin-top: 0.125rem; }
@@ -269,18 +301,16 @@
   @media (min-width: 760px) {
     .sensores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .horas { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    .cl-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dia { grid-template-columns: 6rem 2.25rem minmax(0, 1fr) 6.5rem minmax(0, 15rem); }
     .dia .ll { grid-column: auto; justify-content: flex-end; }
     .pasos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .hoy-clima { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .portada .wrap { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+    .cl-claves { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .paso { grid-template-columns: 1fr; }
   }
   @media (min-width: 980px) {
-    .portada .wrap { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; }
-    .sonda { justify-content: flex-end; }
-    .clima-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-    .cl-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .portada .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
     .control-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
   }
   @media (max-width: 980px) {
@@ -288,6 +318,9 @@
     .menu { order: 3; width: 100%; margin: 0; overflow-x: auto; padding-bottom: 0.375rem; }
     .acceso { margin-left: auto; }
     .marca { flex: 1 1 0; min-width: 0; }
+  }
+  @media (max-width: 759px) {
+    .escena { max-width: 34rem; }
   }
   @media (max-width: 600px) {
     .wrap { width: calc(100% - 1.5rem); }
@@ -303,12 +336,6 @@
     .estado-linea { gap: 0.375rem; margin-top: 0.875rem; }
     .pill { padding: 0.25rem 0.625rem; font-size: .8rem; gap: 0.375rem; }
     .pill i { width: 0.5rem; height: 0.5rem; }
-    .sonda { gap: 0.875rem; align-items: center; }
-    .columna { width: 2.75rem; height: 5.75rem; border-width: 2px; border-radius: 0.75rem 0.75rem 1rem 1rem; }
-    .columna .pasto { height: 0.75rem; }
-    .sonda-dato .valor { font-size: 3.1rem; }
-    .sonda-dato p { margin-top: 0.25rem; font-size: .9rem; }
-    .sonda-dato .lim { margin-top: 0.25rem; font-size: .85rem; }
     .hc { padding: 0.5rem 0.625rem; }
     .hc .k { font-size: .78rem; }
     .hc .v { font-size: 1.4rem; }
@@ -316,7 +343,6 @@
     .hc .n { font-size: .75rem; }
     .hoy-clima-pie { margin-top: -0.25rem; font-size: .8rem; }
     .aviso-falla { font-size: .95rem; margin-bottom: 0.375rem; }
-    .cl-claves { grid-template-columns: 1fr 1fr; }
     .clave .v { font-size: 2rem; }
     .clave { padding: 0.875rem 1rem; }
     .horario { grid-template-columns: 1fr 1fr; }
@@ -396,26 +422,97 @@
       <h1 id="respuesta">Conectando con el sistema…</h1>
       <p id="respuestaTexto">En unos segundos verás si el cultivo necesita agua.</p>
       <div class="estado-linea">
-        <span class="pill espera" id="pSistema"><i></i>Sistema: conectando</span>
-        <span class="pill" id="pHora"><i></i>Sin lecturas todavía</span>
+        <span class="pill espera" id="pSistema"><i></i>Conectando con la nube</span>
         <span class="pill" id="pModo"><i></i>Modo: –</span>
       </div>
     </div>
-    <figure class="sonda" aria-label="Humedad del suelo">
-      <div class="columna" aria-hidden="true"><span class="agua" id="colAgua"></span><span class="limite" id="colLimite" style="bottom:30%"></span><span class="pasto"></span></div>
-      <figcaption class="sonda-dato">
-        <div class="valor num" id="vSuelo">–<small>%</small></div>
-        <p>Humedad del suelo<br> <span id="nSuelo">medida en la raíz por radio</span></p>
-        <span class="lim" id="vLimite">Riega bajo 30 %</span>
+<figure class="escena" id="escena" data-cielo="" data-suelo="nd">
+      <svg viewBox="0 14 520 236" role="img" aria-labelledby="escenaDesc" xmlns="http://www.w3.org/2000/svg">
+        <title id="escenaDesc">Ilustración de la parcela: tanque, bomba, tubería, aspersor y sensor de humedad</title>
+        <defs>
+          <linearGradient id="gTierra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d6440"/><stop offset="1" stop-color="#5a391d"/></linearGradient>
+          <linearGradient id="gAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb4ec"/><stop offset="1" stop-color="#0d6aa6"/></linearGradient>
+          <pattern id="pPiedras" width="26" height="22" patternUnits="userSpaceOnUse"><circle cx="6" cy="7" r="1.6" fill="#ffffff1f"/><circle cx="18" cy="16" r="2" fill="#00000024"/></pattern>
+          <clipPath id="clipSuelo"><path d="M0 150H520V236Q520 250 506 250H14Q0 250 0 236Z"/></clipPath>
+          <clipPath id="clipTanque"><rect x="21" y="59" width="56" height="88" rx="5"/></clipPath>
+        </defs>
+        <!-- Cielo según el clima real de la zona -->
+        <g class="solo c-sol"><path class="rayos" d="M250 18V12M250 54V60M232 36H226M268 36H274M237.3 23.3L233 19M262.7 23.3L267 19M237.3 48.7L233 53M262.7 48.7L267 53" stroke="#ffc24d" stroke-width="3" stroke-linecap="round"/><circle cx="250" cy="36" r="12" fill="#ffc24d"/></g>
+        <g class="solo c-luna"><path d="M248.3 23.1A13 13 0 1 0 262.4 40A11 11 0 0 1 248.3 23.1Z" fill="#f3f6fb"/><circle class="estrella" cx="150" cy="28" r="1.6"/><circle class="estrella" cx="196" cy="54" r="1.2" style="animation-delay:-1s"/><circle class="estrella" cx="330" cy="26" r="1.5" style="animation-delay:-2s"/><circle class="estrella" cx="470" cy="34" r="1.3" style="animation-delay:-.5s"/></g>
+        <g class="solo c-nube"><path d="M230 50H272A11 11 0 0 0 273 28A16 16 0 0 0 242 25A11 11 0 0 0 230 50Z" fill="#e8eef6"/></g>
+        <g class="solo c-lluvia"><circle class="gota" cx="238" cy="60" r="1.8"/><circle class="gota" cx="251" cy="58" r="1.8" style="animation-delay:-.4s"/><circle class="gota" cx="264" cy="60" r="1.8" style="animation-delay:-.8s"/></g>
+
+        <!-- Tierra con la humedad medida por el sensor -->
+        <g clip-path="url(#clipSuelo)">
+          <rect x="0" y="150" width="520" height="100" fill="url(#gTierra)"/>
+          <rect x="0" y="150" width="520" height="100" fill="url(#pPiedras)"/>
+          <g class="humedad" id="esHumedad" style="transform:translateY(250px)"><path class="ola" d="M-40 4 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V112 H-40 Z" fill="url(#gAgua)" opacity=".85"/></g>
+          <g stroke="#ffffff2e" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M322 152l-5 11M322 152l1 15M322 152l6 10"/><path d="M352 152l-5 11M352 152l1 15M352 152l6 10"/><path d="M378 152l-5 11M378 152l1 15M378 152l6 10"/><path d="M428 152l-5 11M428 152l1 15M428 152l6 10"/><path d="M458 152l-5 11M458 152l1 15M458 152l6 10"/><path d="M490 152l-5 11M490 152l1 15M490 152l6 10"/></g>
+          <g class="limite" id="esLimite" style="transform:translateY(220px)"><path d="M0 0H520" stroke="#ffd27a" stroke-width="2.5" stroke-dasharray="9 7"/></g>
+        </g>
+        <rect x="0" y="145" width="520" height="7" rx="3.5" fill="#3f9a4b"/>
+
+        <!-- Tanque -->
+        <g><title id="tituloTanque">Tanque de agua</title>
+          <rect x="18" y="56" width="62" height="94" rx="8" fill="#ffffff1a"/>
+          <g clip-path="url(#clipTanque)"><g class="tq-agua" id="esTanque" style="transform:translateY(147px)"><rect x="18" y="0" width="62" height="100" fill="url(#gAgua)"/></g></g>
+          <rect class="tanque-borde" x="18" y="56" width="62" height="94" rx="8" fill="none" stroke="#ffffffb3" stroke-width="3"/>
+          <path d="M30 70V134" stroke="#ffffff40" stroke-width="3" stroke-linecap="round"/>
+          <text class="solo s-tanque vacio-txt" x="49" y="109" text-anchor="middle">vacío</text>
+        </g>
+
+        <!-- Tubería: tanque, bomba y aspersor -->
+        <path class="tubo" d="M80 144H94"/>
+        <g class="tramo"><path class="tubo" d="M119 144H177"/><path class="flujo solo s-regando" d="M119 144H177"/></g>
+        <path class="tubo" d="M183 144H392Q400 144 400 136V78"/>
+        <path class="flujo solo s-regando" d="M80 144H94M183 144H392Q400 144 400 136V78"/>
+        <rect class="s-sano" x="173" y="136.5" width="14" height="15" rx="3" fill="#b9c6d4"/>
+        <g><title>Bomba de agua</title>
+          <circle cx="106" cy="136" r="13" fill="#e3e9f0" stroke="#9fb0c4" stroke-width="2.5"/>
+          <path class="rotor" d="M106 136V126M106 136L114.7 141M106 136L97.3 141" stroke="#5d7088" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="106" cy="136" r="2.5" fill="#5d7088"/>
+        </g>
+        <g class="solo s-paro"><circle cx="106" cy="106" r="12" fill="#fff"/><path d="M102 100V112M110 100V112" stroke="#8a520c" stroke-width="3.5" stroke-linecap="round"/></g>
+
+        <!-- Tubería rota: el agua se escapa -->
+        <g class="solo s-falla">
+          <ellipse class="charco" cx="182" cy="151" rx="34" ry="4" fill="#7cc8f2"/>
+          <g class="chorro"><path d="M179 139Q160 80 128 146"/><path d="M181 138Q182 90 184 42"/><path d="M184 140Q206 80 238 146"/><path d="M184 44Q170 40 160 70"/><path d="M184 44Q198 40 208 70"/></g>
+          <circle class="gota" cx="186" cy="48" r="2.6"/><circle class="gota" cx="168" cy="62" r="2.2" style="animation-delay:-.3s"/><circle class="gota" cx="202" cy="60" r="2.2" style="animation-delay:-.6s"/>
+          <circle class="gota" cx="150" cy="96" r="2.2" style="animation-delay:-.45s"/><circle class="gota" cx="216" cy="94" r="2.2" style="animation-delay:-.8s"/><circle class="gota" cx="136" cy="120" r="2" style="animation-delay:-.15s"/><circle class="gota" cx="230" cy="118" r="2" style="animation-delay:-.7s"/>
+          <circle class="ping" cx="181" cy="141" r="9"/>
+        </g>
+
+        <!-- Aspersor -->
+        <g><title>Aspersor</title>
+          <g class="cabeza"><rect x="395" y="66" width="10" height="12" rx="2" fill="#e3e9f0"/><path d="M400 69L410 60" stroke="#e3e9f0" stroke-width="4" stroke-linecap="round"/></g>
+        </g>
+        <g class="solo s-regando rocio"><path d="M402 62Q362 4 318 132"/><path d="M402 62Q380 30 352 134"/><path d="M402 62Q440 4 494 132"/><path d="M402 62Q424 30 456 134"/></g>
+        <g class="solo s-regando"><circle class="gota" cx="318" cy="104" r="2" style="animation-delay:0s"/><circle class="gota" cx="340" cy="100" r="2" style="animation-delay:-0.4s"/><circle class="gota" cx="366" cy="108" r="2" style="animation-delay:-0.8s"/><circle class="gota" cx="386" cy="98" r="2" style="animation-delay:-0.2s"/><circle class="gota" cx="424" cy="104" r="2" style="animation-delay:-0.6s"/><circle class="gota" cx="446" cy="98" r="2" style="animation-delay:-0.9s"/><circle class="gota" cx="470" cy="106" r="2" style="animation-delay:-0.3s"/><circle class="gota" cx="494" cy="100" r="2" style="animation-delay:-0.7s"/></g>
+
+        <!-- Cultivo -->
+        <g transform="translate(322 150)"><g class="planta" style="animation-delay:0s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g><g transform="translate(352 150)"><g class="planta" style="animation-delay:-1.4s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g><g transform="translate(378 150)"><g class="planta" style="animation-delay:-2.6s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g><g transform="translate(428 150)"><g class="planta" style="animation-delay:-0.7s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g><g transform="translate(458 150)"><g class="planta" style="animation-delay:-2s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g><g transform="translate(490 150)"><g class="planta" style="animation-delay:-3.1s"><path d="M0 0V-30" stroke="#2f7d3b" stroke-width="2.5" stroke-linecap="round"/><path class="hoja" d="M0 -9C-6 -9 -15 -14 -16 -24C-8 -24 -2 -18 0 -9Z"/><path class="hoja" d="M0 -16C6 -16 15 -21 16 -31C8 -31 2 -25 0 -16Z"/><path class="hoja" d="M0 -27C-4 -30 -5 -37 -1 -41C3 -37 3 -31 0 -27Z"/></g></g>
+
+        <!-- Sensor de humedad con radio -->
+        <g><title>Sensor de humedad con radio</title>
+          <path d="M290 150V186M298 150V186" stroke="#d5dee8" stroke-width="3" stroke-linecap="round"/>
+          <rect x="284" y="130" width="20" height="18" rx="3" fill="#1d4f8c" stroke="#e3e9f0" stroke-width="2"/>
+          <path d="M300 130V115" stroke="#e3e9f0" stroke-width="2.5" stroke-linecap="round"/>
+          <path class="onda" d="M293 108A10 10 0 0 1 307 108"/><path class="onda" style="animation-delay:-1.2s" d="M288 103A17 17 0 0 1 312 103"/>
+          <g class="solo s-desc"><circle cx="300" cy="104" r="9" fill="#fff"/><path d="M296.5 100.5L303.5 107.5M303.5 100.5L296.5 107.5" stroke="#3c4a5c" stroke-width="2.5" stroke-linecap="round"/></g>
+        </g>
+      </svg>
+      <figcaption class="escena-dato">
+        <span class="valor num" id="vSuelo">–<small>%</small></span>
+        <p>Humedad del suelo<br><span id="nSuelo">sin datos</span><span class="lim" id="vLimite">Riega bajo 30 %</span></p>
       </figcaption>
     </figure>
     <div class="hoy-clima" id="hoyClima" aria-label="Clima de hoy"><div class="hc cargando"><span class="n">Cargando el clima de la zona…</span></div></div>
-    <p class="hoy-clima-pie"><span id="hoyClimaLugar">Pronóstico de la zona</span><a href="#clima">Ver pronóstico de 7 días y recomendaciones</a></p>
+    <p class="hoy-clima-pie"><span id="hoyClimaLugar">Clima de la zona</span><a href="#clima">Ver pronóstico de 7 días y recomendaciones</a></p>
   </div>
 </section>
 
 <main class="wrap">
-  <div id="alertasSistema" hidden></div>
 
   <section class="seccion" aria-labelledby="tSensores">
     <h2 id="tSensores"><svg class="ico" aria-hidden="true"><use href="#i-radio"/></svg>Sensores en vivo</h2>
@@ -441,6 +538,7 @@
         <div class="salida"><span>Riego por humedad</span><b id="sR1">–</b></div>
         <div class="salida"><span>Riego por temperatura</span><b id="sR2">–</b></div>
         <div class="salida"><span>Alarma de tubería</span><b id="sLdr">–</b></div>
+        <p class="n" id="nRiego24"></p>
       </div>
     </div>
   </section>
@@ -577,6 +675,7 @@ const $ = id => document.getElementById(id);
 let cliente = null, sesion = null, est = null, estRecibido = 0, espOnline = null, hist = null, estGuardado = false;
 const vivo = [], editado = new Set(), actividad = [];
 let consejo = null;   // recomendación calculada con el pronóstico
+let demo = false;     // ?demo en la dirección: muestra las animaciones con datos simulados
 
 function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("ver"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("ver"), 2600); }
 function esc(t){ return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -610,7 +709,7 @@ function conectar(usuario, clave){
         if (!estGuardado) agregarVivo(d);
         pintar(d);
       }
-      if (topic === T_HIST) { hist = d; dibujar(); }
+      if (topic === T_HIST) { hist = d; dibujar(); pintarRiego24(); }
     });
     c.on("error", err => {
       if (/auth|Not authorized|Bad user/i.test(String(err && err.message || err))) {
@@ -683,17 +782,15 @@ function enviar(orden, texto){
 
 // ================== PINTAR EL ESTADO ==================
 function pintarConexion(){
-  const reciente = Date.now() - estRecibido < 20000;
+  if (demo) { pill("pSistema", "Demostración con datos simulados", "espera"); return; }
+  const s = Math.round((Date.now() - estRecibido) / 1000);
+  const hace = s < 5 ? "ahora mismo" : "hace " + (s < 60 ? s + " s" : Math.round(s / 60) + " min");
   if (!cliente || !cliente.connected) pill("pSistema", "Sin conexión con la nube", "mal");
   else if (espOnline === false) pill("pSistema", "ESP32 desconectado", "mal");
-  else if (reciente) pill("pSistema", "Sistema en línea", "ok");
-  else if (estRecibido) pill("pSistema", "Sin lecturas recientes", "mal");
+  else if (estRecibido && s < 20) pill("pSistema", "En línea, lectura " + hace, "ok");
+  else if (estRecibido) pill("pSistema", "Sin lecturas desde " + hace, "mal");
+  else if (estGuardado && est) pill("pSistema", "Mostrando la última lectura guardada", "espera");
   else pill("pSistema", "Esperando al ESP32", "espera");
-  if (estGuardado && est) pill("pHora", "Mostrando la última lectura guardada", "");
-  else if (estRecibido) {
-    const s = Math.round((Date.now() - estRecibido) / 1000);
-    pill("pHora", "Última lectura " + (s < 5 ? "ahora mismo" : "hace " + (s < 60 ? s + " s" : Math.round(s / 60) + " min")), "");
-  }
 }
 
 function motivoRiego(e){
@@ -709,8 +806,8 @@ function pintarRespuesta(){
   let t, x, estado = "normal", aviso = "";
   if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
   else if (espOnline === false || (estGuardado && espOnline !== true)) { estado = "desconectado"; t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Ves la última lectura que guardó y el pronóstico de hoy."; }
-  else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad"; x = "El sensor de la tubería detectó una posible fuga o rotura. La bomba quedó apagada: revisa la línea antes de volver a regar."; }
-  else if (!e.agua) { estado = "tanque"; aviso = "Tanque sin agua"; t = "Riego detenido: el tanque está vacío"; x = "La bomba no enciende hasta que el tanque tenga agua" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta la superficie)." : "."); }
+  else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad"; x = "El sensor detectó una fuga o rotura en la tubería y la bomba se apagó para no perder agua. Repárala: cuando el sensor vuelva a la normalidad, el riego sigue solo."; }
+  else if (!e.agua) { estado = "tanque"; aviso = "Tanque sin agua"; t = "Riego detenido: el tanque está vacío"; x = "La bomba se apagó para no trabajar en seco" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta el agua)" : "") + ". Llena el tanque y el riego sigue solo."; }
   else if (e.modo === "paro") { estado = "paro"; t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
   else if (e.r1 || e.r2) { estado = "regando"; t = "Regando ahora"; x = motivoRiego(e); }
   else if (consejo) { t = consejo.titulo; x = consejo.texto; }
@@ -720,6 +817,14 @@ function pintarRespuesta(){
   $("respuestaTexto").textContent = x;
   $("hoy").dataset.estado = estado;
   $("avisoTexto").textContent = aviso || "Alerta";
+  const escena = { normal: "el cultivo y el suelo, sin riego en este momento", regando: "el aspersor está regando el cultivo", falla: "la tubería está rota y pierde agua; la bomba está apagada",
+    tanque: "el tanque está vacío y la bomba está apagada", paro: "la bomba está en pausa por un operador", desconectado: "sin datos en vivo del sistema" };
+  $("escenaDesc").textContent = "Ilustración de la parcela: " + escena[estado];
+  // El aviso también se ve en la pestaña del navegador y en la barra del teléfono
+  document.title = aviso ? "⚠ " + aviso + " | Riego Inteligente UNI" : estado === "regando" ? "Regando | Riego Inteligente UNI" : "Riego Inteligente UNI";
+  const color = { normal: "#063581", regando: "#0a5f98", falla: "#a3201a", tanque: "#a3201a", paro: "#8a520c", desconectado: "#3c4a5c" }[estado];
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", color);
+  document.querySelector('link[rel="icon"]').setAttribute("href", "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='" + (aviso ? "%23d92d20" : "%230e7cc2") + "' d='M12 2c4 5 7 9 7 12.5a7 7 0 0 1-14 0C5 11 8 7 12 2z'/%3E%3C/svg%3E");
 }
 
 function pintar(e){
@@ -730,10 +835,15 @@ function pintar(e){
 
   const sinS = e.suelo == null || e.suelo < 0, lim = e.slim || 30;
   $("vSuelo").innerHTML = (sinS ? "–" : e.suelo) + "<small>%</small>";
-  $("colAgua").style.height = (sinS ? 0 : Math.max(0, Math.min(100, e.suelo))) + "%";
-  $("colLimite").style.bottom = lim + "%";
   $("vLimite").textContent = "Riega bajo " + lim + " %";
-  $("nSuelo").textContent = sinS ? "sin datos de la radio" : e.suelo < lim ? "seco: necesita agua" : e.suelo > 75 ? "muy húmedo" : "humedad adecuada";
+  $("nSuelo").textContent = sinS ? "sin datos" : e.suelo < lim ? "seco: necesita agua" : e.suelo > 75 ? "muy húmedo" : "humedad adecuada";
+  // Escena: agua en la tierra, línea del límite, tanque y plantas
+  $("esHumedad").style.transform = "translateY(" + (246 - (sinS ? -4 : Math.max(0, Math.min(100, e.suelo)))) + "px)";
+  $("esLimite").style.transform = "translateY(" + (250 - lim) + "px)";
+  const nvE = e.nivel != null && e.nivel >= 0 ? e.nivel : (e.agua ? 60 : 0);
+  $("esTanque").style.transform = "translateY(" + (147 - 88 * Math.max(0, Math.min(100, nvE)) / 100) + "px)";
+  $("tituloTanque").textContent = "Tanque de agua: " + (e.agua ? (e.nivel >= 0 ? e.nivel + " %" : "con agua") : "vacío");
+  $("escena").dataset.suelo = sinS ? "nd" : e.suelo < lim ? "seco" : "bien";
 
   const t = Number(e.temp);
   $("vTemp").innerHTML = t.toFixed(1) + "<small>°C</small>";
@@ -748,6 +858,7 @@ function pintar(e){
   const l = $("sLdr"); l.textContent = e.ldr ? "Activa" : "Normal"; l.style.color = e.ldr ? "var(--rojo)" : "var(--hoja)";
   $("tileSalidas").classList.toggle("alerta", !!e.ldr);
   $("tileTanque").classList.toggle("alerta", !e.agua);
+  pintarRiego24();
 
   // Control
   document.querySelectorAll(".modos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.modo === e.modo)));
@@ -778,7 +889,7 @@ function agregarVivo(e){
 function puntosHistorial(horas){
   if (!hist || !hist.u || !hist.u.length) return [];
   let refUp = hist.up, refMs = Date.now();
-  if (est && est.up != null && est.up >= hist.up) { refUp = est.up; refMs = estRecibido; }
+  if (est && est.up != null && est.up >= hist.up && estRecibido) { refUp = est.up; refMs = estRecibido; }
   const desde = Date.now() - horas * 3600e3, pts = [];
   for (let i = 0; i < hist.u.length; i++) {
     const ms = refMs - (refUp - hist.u[i]) * 1000;
@@ -786,6 +897,12 @@ function puntosHistorial(horas){
     pts.push({ ms, s: hist.s[i] >= 0 ? hist.s[i] : null, t: hist.t[i], n: hist.n[i] >= 0 ? hist.n[i] : null, r: hist.r[i] });
   }
   return pts;
+}
+function pintarRiego24(){
+  const pts = puntosHistorial(24);
+  if (!pts.length) { $("nRiego24").textContent = ""; return; }
+  const min = Math.round(pts.reduce((a, p) => a + (p.r || 0) / 100 * 5, 0));
+  $("nRiego24").textContent = min ? "En las últimas 24 h regó " + (min >= 60 ? Math.floor(min / 60) + " h " + (min % 60) + " min" : min + " min") + "." : "No regó en las últimas 24 h.";
 }
 function dibujar(){
   if (typeof Chart === "undefined") return;
@@ -958,9 +1075,9 @@ function mejorHora(h, i0){
 
 function pintarClima(){
   if (!clima) return;
-  const e = est, clave = e ? e.suelo + "|" + e.slim + "|" + e.temp + "|" + e.hr : "-";
-  if (clave === climaClave) return;
-  climaClave = clave;
+  const e = est, firma = e ? e.suelo + "|" + e.slim + "|" + e.temp + "|" + e.hr : "-";
+  if (firma === climaClave) return;
+  climaClave = firma;
   const c = clima.current, h = clima.hourly, dd = clima.daily, l = climaLugar;
   let i0 = h.time.findIndex(t => t.slice(0, 13) >= c.time.slice(0, 13)); if (i0 < 0) i0 = 0;
   const lluvia24 = h.precipitation.slice(i0, i0 + 24).reduce((a, b) => a + (b || 0), 0);
@@ -968,6 +1085,9 @@ function pintarClima(){
   const et0 = dd.et0_fao_evapotranspiration[0] ?? 0;
   const balance = dd.precipitation_sum.reduce((a, b) => a + (b || 0), 0) - dd.et0_fao_evapotranspiration.reduce((a, b) => a + (b || 0), 0);
   const tiempo = tiempoDe(c.weather_code, c.is_day);
+  // El cielo de la escena muestra el tiempo real de la zona
+  const wc = c.weather_code;
+  $("escena").dataset.cielo = (wc >= 51 && wc <= 82) || wc >= 95 ? "lluvia" : (wc === 3 || wc === 45 || wc === 48) ? "nube" : c.is_day ? "sol" : "luna";
   const fechaHoy = new Date().toLocaleDateString("es-NI", { weekday: "long", day: "numeric", month: "long" });
   $("lugarHoy").textContent = "Hoy en " + (l.propia ? "tu zona" : l.nombre.replace(/ \(.*\)/, "")) + ", " + fechaHoy;
 
@@ -994,11 +1114,7 @@ function pintarClima(){
   consejo = { titulo, texto };
 
   const mh = mejorHora(h, i0);
-  let mhTxt = "Sin buena hora", mhSub = "Lluvia o viento en las próximas horas";
-  if (mh) {
-    mhTxt = (fechaLocal(h.time[mh.i]).getTime() === fechaLocal(h.time[i0]).getTime() ? "Hoy " : "Mañana ") + horaDe(h.time[mh.i]) + ":00";
-    mhSub = mh.man ? "Se evapora menos y hay poco viento" : "Ya bajó el calor del día";
-  }
+  const mhSub = mh ? (mh.man ? "temprano se evapora menos y hay poco viento" : "a esa hora ya bajó el calor del día") : "";
 
   // Alertas para el campo
   const alertas = [];
@@ -1020,11 +1136,18 @@ function pintarClima(){
     hc("Viento", Math.round(c.wind_speed_10m) + " km/h", "del " + rumbo(c.wind_direction_10m)) +
     hc("Mejor hora", mh ? horaDe(h.time[mh.i]) + ":00" : "Ninguna", mh ? "para regar " + mhDia : "hay lluvia o viento", " mejor") +
     hc("El cultivo pierde", mm(et0) + " L/m²", "de agua hoy");
-  $("hoyClimaLugar").textContent = "Pronóstico para " + l.nombre + ", actualizado a las " + hhmm(climaHora);
-  let compara = "";
+  $("hoyClimaLugar").textContent = "Clima de la zona, actualizado a las " + hhmm(climaHora);
+
+  // Lo que no está en la portada: la semana, el sol y la parcela frente a la zona
+  const clave = (k, v, n, clase) => '<div class="clave' + (clase || '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span><span class="n">' + n + '</span></div>';
+  const lluvia7 = dd.precipitation_sum.reduce((a, b) => a + (b || 0), 0), diasLluvia = dd.precipitation_sum.filter(x => x >= 1).length;
+  let parcela;
   if (e && e.temp != null && Number(e.temp) !== 0) {
-    const fila = (n, v, z, u) => { const d = v - z; return '<div class="cl-fila"><span>' + n + '</span><b>' + mm(v) + ' ' + u + '</b><em>La zona marca ' + Math.round(z) + ' ' + u + ': tu parcela está ' + mm(Math.abs(d)) + ' ' + u + (d >= 0 ? ' arriba' : ' abajo') + '.</em></div>'; };
-    compara = '<div class="cl-compara"><h3>Tu parcela según los sensores</h3>' + fila("Temperatura", Number(e.temp), c.temperature_2m, "°C") + (e.hr ? fila("Humedad del aire", Number(e.hr), c.relative_humidity_2m, "%") : "") + '</div>';
+    const d = Number(e.temp) - c.temperature_2m;
+    parcela = clave("Tu parcela frente a la zona", (d >= 0 ? "+" : "−") + mm(Math.abs(d)) + " °C",
+      "Los sensores marcan " + mm(Number(e.temp)) + " °C" + (e.hr ? " y " + Math.round(e.hr) + " % de humedad" : "") + "; la zona, " + Math.round(c.temperature_2m) + " °C" + (e.hr ? " y " + c.relative_humidity_2m + " %" : "") + ".");
+  } else {
+    parcela = clave("Humedad del aire en la zona", c.relative_humidity_2m + " %", "Se siente como " + Math.round(c.apparent_temperature) + " °C.");
   }
 
   let horas = "";
@@ -1043,32 +1166,31 @@ function pintarClima(){
   }).join("");
 
   $("clCuerpo").innerHTML =
-    '<div class="clima-grid">' +
-      '<div class="cl-ahora">' +
-        '<div class="cl-ahora-top">' + icono(tiempo.i, tiempo.sol) + '<div><div class="cl-temp">' + Math.round(c.temperature_2m) + '<small>°C</small></div>' +
-        '<p class="cl-desc">' + esc(tiempo.t) + ', se siente como ' + Math.round(c.apparent_temperature) + ' °C.<br>Hoy entre ' + Math.round(dd.temperature_2m_min[0]) + ' y ' + Math.round(tmax) + ' °C.</p></div></div>' +
-        '<dl class="cl-datos">' +
-          '<div>' + icono("i-aire") + '<span><dt>Humedad del aire</dt><dd>' + c.relative_humidity_2m + ' %</dd></span></div>' +
-          '<div>' + icono("i-viento") + '<span><dt>Viento del ' + rumbo(c.wind_direction_10m) + '</dt><dd>' + Math.round(c.wind_speed_10m) + ' km/h</dd></span></div>' +
-          '<div>' + icono("i-lluvia") + '<span><dt>Lluvia hoy (' + (dd.precipitation_probability_max[0] ?? 0) + ' %)</dt><dd>' + mm(dd.precipitation_sum[0] || 0) + ' mm</dd></span></div>' +
-          '<div>' + icono("i-sol", true) + '<span><dt>Sol</dt><dd>UV ' + Math.round(uv) + ', ' + nivelUV(uv) + '</dd></span></div>' +
-          '<div>' + icono("i-amanecer") + '<span><dt>Amanece y oscurece</dt><dd>' + dd.sunrise[0].slice(11, 16) + ' y ' + dd.sunset[0].slice(11, 16) + '</dd></span></div>' +
-          '<div>' + icono("i-evapora") + '<span><dt>Evaporación hoy</dt><dd>' + mm(et0) + ' mm</dd></span></div>' +
-        '</dl>' + compara +
-      '</div>' +
-      '<div class="cl-claves">' +
-        '<div class="clave destaca"><span class="k">Mejor hora para regar</span><span class="v">' + mhTxt + '</span><span class="n">' + mhSub + '</span></div>' +
-        '<div class="clave"><span class="k">Agua que pierde el cultivo hoy</span><span class="v">' + mm(et0) + ' L/m²</span><span class="n">Evaporación de referencia, método FAO-56</span></div>' +
-        '<div class="clave"><span class="k">Lluvia en las próximas 24 h</span><span class="v">' + mm(lluvia24) + ' mm</span><span class="n">Probabilidad máxima de ' + prob24 + ' %</span></div>' +
-        '<div class="clave"><span class="k">Agua a reponer esta semana</span><span class="v">' + (balance < 0 ? entero(-balance) + ' L/m²' : 'Nada') + '</span><span class="n">' + (balance < 0 ? entero(-balance * 100) + ' litros por cada 100 m² de cultivo' : 'La lluvia cubre lo que se evapora') + '</span></div>' +
-        (alertas.length ? '<ul class="alertas">' + alertas.map(a => '<li' + (a.f ? ' class="fuerte"' : '') + '>' + icono("i-alerta") + '<span>' + esc(a.t) + '</span></li>').join("") + '</ul>' : '') +
-      '</div>' +
+    '<div class="cl-claves">' +
+      clave("Agua a reponer esta semana", balance < 0 ? entero(-balance) + " L/m²" : "Nada", balance < 0 ? entero(-balance * 100) + " litros por cada 100 m² de cultivo en 7 días." : "La lluvia prevista cubre lo que se evapora.", " destaca") +
+      clave("Lluvia en 7 días", mm(lluvia7) + " mm", diasLluvia ? diasLluvia + (diasLluvia === 1 ? " día" : " días") + " con lluvia de 1 mm o más." : "Ningún día con lluvia a la vista.") +
+      clave("Sol de hoy", "UV " + Math.round(uv), "Nivel " + nivelUV(uv) + ". Amanece a las " + dd.sunrise[0].slice(11, 16) + " y oscurece a las " + dd.sunset[0].slice(11, 16) + ".") +
+      parcela +
     '</div>' +
-    '<h3 class="cl-sub">Próximas 24 horas <small>' + (mh ? 'En verde, la mejor hora para regar' : 'Temperatura y probabilidad de lluvia') + '</small></h3>' +
+    (alertas.length ? '<ul class="alertas">' + alertas.map(a => '<li' + (a.f ? ' class="fuerte"' : '') + '>' + icono("i-alerta") + '<span>' + esc(a.t) + '</span></li>').join("") + '</ul>' : '') +
+    '<h3 class="cl-sub">Próximas 24 horas <small>' + (mh ? 'En verde, la mejor hora para regar: ' + mhSub : 'Temperatura y probabilidad de lluvia') + '</small></h3>' +
     '<div class="horas">' + horas + '</div>' +
     '<h3 class="cl-sub">Próximos 7 días <small>Lluvia esperada y agua que pierde el cultivo cada día</small></h3>' +
     '<div class="dias">' + dias + '</div>' +
-    '<p class="cl-pie">Pronóstico para ' + esc(l.nombre) + ', actualizado a las ' + hhmm(climaHora) + '. 1 mm de lluvia o de evaporación equivale a 1 litro de agua por metro cuadrado.</p>';
+    '<p class="cl-pie">1 mm de lluvia o de evaporación equivale a 1 litro de agua por metro cuadrado.</p>';
+}
+
+// Modo demostración para la feria: recorre los estados del sistema sin necesitar el ESP32.
+// ?demo los alterna cada 7 s; ?demo=falla (o regando, tanque, paro, normal) deja uno fijo.
+function iniciarDemo(fijo){
+  const base = { modo: "auto", suelo: 26, temp: 33.4, hr: 58, dist: 12, nivel: 70, up: 0, agua: true, ldr: false, r1: true, r2: false, manual: false, temporal: 0, prog: false,
+    tlim: 34, slim: 30, h1: "06:00", d1: 10, a1: true, h2: "17:00", d2: 10, a2: false };
+  const casos = { regando: {}, falla: { ldr: true, r1: false }, tanque: { agua: false, nivel: 0, dist: 34, r1: false }, paro: { modo: "paro", r1: false }, normal: { suelo: 52, r1: false } };
+  const orden = Object.keys(casos); let k = 0;
+  demo = true; espOnline = true; estGuardado = false;
+  const paso = () => { estRecibido = Date.now(); climaClave = ""; pintar(Object.assign({}, base, casos[casos[fijo] ? fijo : orden[k++ % orden.length]])); };
+  paso();
+  if (!casos[fijo]) setInterval(paso, 7000);
 }
 
 (function iniciar(){
@@ -1086,6 +1208,8 @@ function pintarClima(){
   });
   cargarClima();
   setInterval(pintarConexion, 5000);
+  const modoDemo = new URLSearchParams(location.search).get("demo");
+  if (modoDemo !== null) { iniciarDemo(modoDemo); return; }
   const s = leerSesion();
   if (typeof mqtt !== "undefined" && s && s.u && s.p) iniciarSesion(s.u, s.p, true, true); else entrarVisitante();
 })();
