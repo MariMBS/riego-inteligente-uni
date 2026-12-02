@@ -134,6 +134,13 @@
   .escena .gota { fill: #a9e3ff; animation: caer 1.1s linear infinite; }
   .escena .humedad, .escena .limite, .escena .tq-agua { transition: transform 1s ease; }
   .escena .tramo { transform-box: view-box; transform-origin: 119px 144px; transition: transform .4s; }
+  .escena .fuga-suave { display: none; }
+  .escena[data-succion="1"] .fuga-suave { display: inline; }
+  .escena[data-succion="1"] .fuga-fuerte { display: none; }
+  .portada[data-estado="falla"] .escena[data-succion="1"] .s-succion { display: inline; }
+  .escena .tubo-fino { fill: none; stroke: #d5dee8; stroke-width: 5; stroke-linecap: round; }
+  .escena .s-succion .flujo { stroke-width: 2.2; stroke-dasharray: 4 7; }
+  .escena .rotor2 { transform-box: view-box; transform-origin: 140px 112px; animation: girar .6s linear infinite reverse; }
   .escena .charco { transform-box: fill-box; transform-origin: center; animation: charco 1.6s ease-in-out infinite; }
   .escena .onda { fill: none; stroke: #cfe3ff; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transform-box: view-box; transform-origin: 300px 114px; animation: onda 2.4s ease-out infinite; }
   .escena .estrella { fill: #fff; animation: titilar 3s ease-in-out infinite; }
@@ -477,10 +484,25 @@
         <!-- Tubería rota: el agua se escapa -->
         <g class="solo s-falla">
           <ellipse class="charco" cx="182" cy="151" rx="34" ry="4" fill="#7cc8f2"/>
-          <g class="chorro"><path d="M179 139Q160 80 128 146"/><path d="M181 138Q182 90 184 42"/><path d="M184 140Q206 80 238 146"/><path d="M184 44Q170 40 160 70"/><path d="M184 44Q198 40 208 70"/></g>
-          <circle class="gota" cx="186" cy="48" r="2.6"/><circle class="gota" cx="168" cy="62" r="2.2" style="animation-delay:-.3s"/><circle class="gota" cx="202" cy="60" r="2.2" style="animation-delay:-.6s"/>
-          <circle class="gota" cx="150" cy="96" r="2.2" style="animation-delay:-.45s"/><circle class="gota" cx="216" cy="94" r="2.2" style="animation-delay:-.8s"/><circle class="gota" cx="136" cy="120" r="2" style="animation-delay:-.15s"/><circle class="gota" cx="230" cy="118" r="2" style="animation-delay:-.7s"/>
+          <g class="fuga-fuerte">
+            <g class="chorro"><path d="M179 139Q160 80 128 146"/><path d="M181 138Q182 90 184 42"/><path d="M184 140Q206 80 238 146"/><path d="M184 44Q170 40 160 70"/><path d="M184 44Q198 40 208 70"/></g>
+            <circle class="gota" cx="186" cy="48" r="2.6"/><circle class="gota" cx="168" cy="62" r="2.2" style="animation-delay:-.3s"/><circle class="gota" cx="202" cy="60" r="2.2" style="animation-delay:-.6s"/>
+            <circle class="gota" cx="150" cy="96" r="2.2" style="animation-delay:-.45s"/><circle class="gota" cx="216" cy="94" r="2.2" style="animation-delay:-.8s"/><circle class="gota" cx="136" cy="120" r="2" style="animation-delay:-.15s"/><circle class="gota" cx="230" cy="118" r="2" style="animation-delay:-.7s"/>
+          </g>
+          <g class="fuga-suave">
+            <g class="chorro"><path d="M181 138Q182 116 184 94"/></g>
+            <circle class="gota" cx="184" cy="98" r="2.2"/><circle class="gota" cx="175" cy="108" r="2" style="animation-delay:-.5s"/><circle class="gota" cx="193" cy="106" r="2" style="animation-delay:-.8s"/>
+          </g>
           <circle class="ping" cx="181" cy="141" r="9"/>
+        </g>
+
+        <!-- Motor de succión: gira al revés y regresa el agua de la tubería al tanque -->
+        <g class="solo s-succion"><title>Motor de succión</title>
+          <path class="tubo-fino" d="M140 141V122M130 112H80"/>
+          <path class="flujo" d="M140 141V122M130 112H80"/>
+          <circle cx="140" cy="112" r="10" fill="#e3e9f0" stroke="#9fb0c4" stroke-width="2.5"/>
+          <path class="rotor2" d="M140 112V104M140 112L146.9 116M140 112L133.1 116" stroke="#5d7088" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="140" cy="112" r="2" fill="#5d7088"/>
         </g>
 
         <!-- Aspersor -->
@@ -538,6 +560,7 @@
         <div class="salida"><span>Riego por humedad</span><b id="sR1">–</b></div>
         <div class="salida"><span>Riego por temperatura</span><b id="sR2">–</b></div>
         <div class="salida"><span>Alarma de tubería</span><b id="sLdr">–</b></div>
+        <div class="salida"><span>Motor de succión</span><b id="sSuc">–</b></div>
         <p class="n" id="nRiego24"></p>
       </div>
     </div>
@@ -598,7 +621,7 @@
           <p class="nota">Se cumplen aunque esta página esté cerrada, excepto en modo Paro.</p>
           <button class="btn" id="btnHor" type="button">Guardar horarios</button>
         </div>
-        <div class="seguridad"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Por seguridad, el riego no enciende con el tanque vacío ni con la alarma de la tubería activa.</span></div>
+        <div class="seguridad"><svg class="ico" aria-hidden="true"><use href="#i-escudo"/></svg><span>Por seguridad, el riego no enciende con el tanque vacío ni con la alarma de la tubería activa. Si la tubería se rompe, el motor de succión regresa el agua al tanque.</span></div>
       </div>
       <div class="panel">
         <h3 style="font-size:1.2rem;margin-bottom:.5rem">Actividad en este dispositivo</h3>
@@ -636,7 +659,7 @@
     <ol class="pasos">
       <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-suelo"/></svg></span><div><h3>Sensor en la raíz</h3><p>Un sensor YL-69 mide cuánta agua tiene el suelo donde están las raíces.</p></div></li>
       <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-radio"/></svg></span><div><h3>Enlace por radio</h3><p>Un Arduino envía la lectura por radio nRF24L01, sin necesidad de WiFi en la parcela.</p></div></li>
-      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg></span><div><h3>El ESP32 decide</h3><p>Suma temperatura, tanque y alarma de tubería, y enciende la bomba solo cuando es seguro.</p></div></li>
+      <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-chip"/></svg></span><div><h3>El ESP32 decide</h3><p>Suma temperatura, tanque y alarma de tubería, y enciende la bomba solo cuando es seguro. Si la tubería se rompe, un motor de succión regresa el agua al tanque.</p></div></li>
       <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-nube"/></svg></span><div><h3>Nube cifrada</h3><p>Cada 5 segundos el estado viaja cifrado a la nube.</p></div></li>
       <li class="paso"><span class="ic"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></span><div><h3>Esta página</h3><p>Une los sensores con el pronóstico y te dice cuándo conviene regar.</p></div></li>
     </ol>
@@ -806,7 +829,9 @@ function pintarRespuesta(){
   let t, x, estado = "normal", aviso = "";
   if (!e) { t = "Conectando con el sistema…"; x = "En unos segundos verás si el cultivo necesita agua."; }
   else if (espOnline === false || (estGuardado && espOnline !== true)) { estado = "desconectado"; t = "El sistema está desconectado"; x = "El ESP32 no está enviando datos a la nube. Ves la última lectura que guardó y el pronóstico de hoy."; }
-  else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad"; x = "El sensor detectó una fuga o rotura en la tubería y la bomba se apagó para no perder agua. Repárala: cuando el sensor vuelva a la normalidad, el riego sigue solo."; }
+  else if (e.ldr) { estado = "falla"; aviso = "Falla en la tubería"; t = "Riego detenido por seguridad";
+    x = e.suc ? "El sensor detectó una fuga o rotura en la tubería. La bomba se apagó y el motor de succión está regresando el agua al tanque para no desperdiciarla. Cuando repares la tubería, el riego sigue solo."
+              : "El sensor detectó una fuga o rotura en la tubería y la bomba se apagó para no perder agua. Repárala: cuando el sensor vuelva a la normalidad, el riego sigue solo."; }
   else if (!e.agua) { estado = "tanque"; aviso = "Tanque sin agua"; t = "Riego detenido: el tanque está vacío"; x = "La bomba se apagó para no trabajar en seco" + (e.dist >= 0 ? " (el sensor marca " + Number(e.dist).toFixed(0) + " cm hasta el agua)" : "") + ". Llena el tanque y el riego sigue solo."; }
   else if (e.modo === "paro") { estado = "paro"; t = "Riego en paro"; x = "Un operador detuvo el sistema. Ningún riego enciende hasta que cambie el modo."; }
   else if (e.r1 || e.r2) { estado = "regando"; t = "Regando ahora"; x = motivoRiego(e); }
@@ -817,7 +842,7 @@ function pintarRespuesta(){
   $("respuestaTexto").textContent = x;
   $("hoy").dataset.estado = estado;
   $("avisoTexto").textContent = aviso || "Alerta";
-  const escena = { normal: "el cultivo y el suelo, sin riego en este momento", regando: "el aspersor está regando el cultivo", falla: "la tubería está rota y pierde agua; la bomba está apagada",
+  const escena = { normal: "el cultivo y el suelo, sin riego en este momento", regando: "el aspersor está regando el cultivo", falla: est && est.suc ? "la tubería está rota; la bomba está apagada y el motor de succión regresa el agua al tanque" : "la tubería está rota y pierde agua; la bomba está apagada",
     tanque: "el tanque está vacío y la bomba está apagada", paro: "la bomba está en pausa por un operador", desconectado: "sin datos en vivo del sistema" };
   $("escenaDesc").textContent = "Ilustración de la parcela: " + escena[estado];
   // El aviso también se ve en la pestaña del navegador y en la barra del teléfono
@@ -856,6 +881,8 @@ function pintar(e){
   const on = (id, v, txtOn) => { const el = $(id); el.textContent = v ? txtOn : "Apagado"; el.style.color = v ? "var(--agua)" : "var(--tenue)"; };
   on("sR1", e.r1, "Regando"); on("sR2", e.r2, "Regando");
   const l = $("sLdr"); l.textContent = e.ldr ? "Activa" : "Normal"; l.style.color = e.ldr ? "var(--rojo)" : "var(--hoja)";
+  const su = $("sSuc"); su.textContent = e.suc === undefined ? "–" : e.suc ? "Succionando" : "Apagado"; su.style.color = e.suc ? "var(--agua)" : "var(--tenue)";
+  $("escena").dataset.succion = e.suc ? "1" : "0";
   $("tileSalidas").classList.toggle("alerta", !!e.ldr);
   $("tileTanque").classList.toggle("alerta", !e.agua);
   pintarRiego24();
@@ -1185,7 +1212,7 @@ function pintarClima(){
 function iniciarDemo(fijo){
   const base = { modo: "auto", suelo: 26, temp: 33.4, hr: 58, dist: 12, nivel: 70, up: 0, agua: true, ldr: false, r1: true, r2: false, manual: false, temporal: 0, prog: false,
     tlim: 34, slim: 30, h1: "06:00", d1: 10, a1: true, h2: "17:00", d2: 10, a2: false };
-  const casos = { regando: {}, falla: { ldr: true, r1: false }, tanque: { agua: false, nivel: 0, dist: 34, r1: false }, paro: { modo: "paro", r1: false }, normal: { suelo: 52, r1: false } };
+  const casos = { regando: {}, falla: { ldr: true, r1: false, suc: true }, tanque: { agua: false, nivel: 0, dist: 34, r1: false }, paro: { modo: "paro", r1: false }, normal: { suelo: 52, r1: false } };
   const orden = Object.keys(casos); let k = 0;
   demo = true; espOnline = true; estGuardado = false;
   const paso = () => { estRecibido = Date.now(); climaClave = ""; pintar(Object.assign({}, base, casos[casos[fijo] ? fijo : orden[k++ % orden.length]])); };
